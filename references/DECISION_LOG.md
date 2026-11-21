@@ -331,6 +331,8 @@ one line past 100 columns; broken, it neither opens nor pastes.
 - Fork / compaction / replay counts are small (10 / 9 / 0): re-measure
   before pinning; D-INHERITED-HELD's exact expansion is unmeasured since
   D-ONE-SWEEP (`expand`, git 048b3ff).
+- Every trigger at once (`corpora.triggers`): default `context` is 55
+  lines, over 46 (strict xfail); budget not raised, for the owner.
 - Headroom: `sa/sweep.py`, `query.py`, `render.py` and `tables.py` sit near
   the 15,000-byte cap.
 

@@ -90,9 +90,10 @@ works it in your numbers); a failed check is a bug, exit 1.
 `DIM=VALUE` filters (project, session, subagent, window, started_by, peak,
 cause, tool, command, reason), repeatable: each one narrows (all must match).
 The first six keep whole windows; the rest keep only matching changes,
-the headline naming the filter as a part of the average. Closed values match in any case or
-by prefix (`peak=200k`), a session by any unique prefix; a catch-all
-row filters by its label (`subagent=main`). A command is a Bash call's
+the headline naming the filter as a part of the average. A value is typed as a table prints it,
+with or without its `*`, in any case when that names one (`peak=200k+`),
+never by a prefix; a catch-all row filters by its label (`subagent=main`).
+Filters no fact carries together are refused. A command is a Bash call's
 first command word (`Bash:pytest`) or a file tool's extension
 (`Read:py`). A mistake exits 2 in two lines: the nearest valid input,
 and where the choices live.

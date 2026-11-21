@@ -76,7 +76,7 @@ dimension) shows its parts; `shrink` is signed, in no share. The
 `context` cause table ends `= average call  ✓ = mean call size`. The
 default screen shows the cause, tool and command tables, then the
 command for the rest (`by DIM`, `also by` the others) and for `-v`. Sessions print as 8 hex, like
-subagents and windows; `session=` takes any unique prefix. The checks
+subagents and windows; `session=` takes those 8 or the whole id. The checks
 say what is checked, then the `ambiguous` share of growth (what could
 not be traced); `-v` works them in this run's numbers:
 
