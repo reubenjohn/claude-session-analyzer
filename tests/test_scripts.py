@@ -6,12 +6,14 @@ task file, personas, templates (claude is not called; ``--dry-run`` is the
 live check)."""
 import json
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
 
 import fixtures as fx
 from test_screen_budgets import _load_resync
+import test_screen_budgets as budgets
 
 
 SCRIPT = fx.REPO / "scripts" / "screens.py"
@@ -153,3 +155,19 @@ def test_a_session_turn_costs_only_its_own_share(tmp_path, monkeypatch):
     group = [("hurried", {"id": "a"}, 1), ("hurried", {"id": "b"}, 1)]
     costs = [m["cost"] for m in ae.run_group(group, None, None, None, tmp_path, None, None)]
     assert [round(c, 2) for c in costs] == [0.06, 0.12]
+
+
+def test_every_truth_command_runs_in_the_current_grammar(homes):
+    """A truth the grader runs is a screen the tool still prints: each
+    exits 0 (a gives_command task's broken command aside); round 6 caught
+    notes left on retired wording."""
+    ran = 0
+    for t in TASKS:
+        for i, command in enumerate(t["truth"]):
+            if t.get("gives_command") and i == 0:
+                continue
+            code, out, err = budgets.sa(homes["realistic"], *shlex.split(command)[1:])
+            assert code == 0, (t["id"], command, err)
+            ran += 1
+    assert ran > len(TASKS)  # vacuity guard: most tasks name two
+    assert not any("combine" in t["note"] for t in TASKS)  # filters must each match (-h); they do not combine
