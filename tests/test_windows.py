@@ -8,7 +8,7 @@ import re
 import time
 
 import fixtures as fx
-from sa import checks, corpus, glossary, grammar, headline, query, reconciliation, schema, tables, walk, windows
+from sa import checks, corpus, grammar, headline, query, reconciliation, schema, tables, walk, windows
 from sa.schema import CALL, INCREMENT, WindowKey
 
 CAUSE = schema.CAUSE_DIM
@@ -56,21 +56,6 @@ def test_each_window_carries_one_declared_start_and_its_hashed_key(tmp_path):
         assert f.dims[schema.WINDOW_DIM] == schema.window_value(f.window)
     assert starts == {WindowKey(*k): {v} for k, v in fx.W_STARTS.items()}
     assert set(schema.STARTS) <= set(fx.W_STARTS.values())  # the corpus carries every start
-
-
-def test_the_population_line_counts_the_unpriced_compactions(tmp_path):
-    root = fx.window_corpus(tmp_path)
-    code, out, err = fx.run_cli("context", "--root", str(root))
-    assert code == 0, err
-    assert "\n      2 compactions: 1 began a new window, 1 ended their file; summary calls unrecorded\n" in out
-    assert "\nin view: %d windows%s, " % (len(fx.W_FINALS), glossary.MARKER) in out  # marked where counted
-    code, out, err = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path / "plain")))
-    assert code == 0, err
-    assert "compaction" not in sections_text(out, 0)  # none read: no line
-
-
-def sections_text(out, k):
-    return "\n".join(fx.sections(out)[k])
 
 
 def test_a_message_id_split_across_a_marker_is_one_call_in_its_first_window(tmp_path):

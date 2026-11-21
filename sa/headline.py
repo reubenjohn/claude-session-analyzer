@@ -82,9 +82,9 @@ def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Option
         line = "%s: %s of the %s-token average call, over %s in %s" % (
             ", ".join(tables.value(d, v, names) if v is not None else schema.residual_label(d) for d, v in named),
             num(sel.total), num(mean), calls, count(sel.n_windows, "window"))
-        if (schema.CAUSE_DIM, schema.AMBIGUOUS) in sel.drill:
-            grown = untraced(sel)[1]
-            line += "\n  = %s (%s): growth %s" % (OF_GROWTH % pct(sel.total / grown if grown else 0),
+        grown = untraced(sel)[1] if (schema.CAUSE_DIM, schema.AMBIGUOUS) in sel.drill else 0
+        if num(grown) != "0":  # the ambiguous pin's share of growth; none of a base that prints 0
+            line += "\n  = %s (%s): growth %s" % (OF_GROWTH % pct(sel.total / grown),
                                                  num(grown), UNTRACED)
     else:
         line = "%s %s %s, over %s in %s" % (

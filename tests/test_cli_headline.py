@@ -211,3 +211,22 @@ def test_headline_total_and_table_base_are_one_sum(tmp_path):
     assert not [r for r in grouped.rows if r.kind != query.REGULAR]  # every row in a share: the base is the total
     assert re.search(r"^%s\s+%s\s" % (re.escape(tables.BASE_LABEL), headline), out, re.M)
     assert headline == tables.num(grouped.base)  # the base is the total less the other rows, never re-summed
+
+
+def test_no_share_is_printed_of_a_growth_that_prints_zero(tmp_path):
+    """A one-token ambiguous change at a window's last call, over six
+    calls: its growth prints 0, so no ``% of growth`` is said of it (a
+    share of zero reads as all of something); unpinned, it still is."""
+    records, size = [], 1000
+    for c in range(5):
+        ids = ["t%d" % c] + (["t%db" % c] if c == 4 else [])
+        records.append(fx.assistant("u%d" % c, "m%d" % c, fx.usage(size, 10), [fx.tool_use(i, "Bash", command="ls")
+                                                                              for i in ids]))
+        records.append(fx.tool_result("r%d" % c, *ids))
+        size += 10 + (1 if c == 4 else 200)
+    records.append(fx.assistant("u9", "m9", fx.usage(size, 5)))
+    root = fx.corpus(tmp_path, {"proj/sess-0001.jsonl": records})
+    code, out, err = fx.run_cli("context", "--root", str(root), "%s=%s" % (schema.REASON_DIM, schema.SEVERAL))
+    assert code == 0, err
+    assert re.search(r"^%s: 0 of the " % schema.SEVERAL, out, re.M), out  # vacuity guard: it prints 0
+    assert headline.OF_GROWTH % "" not in out, out

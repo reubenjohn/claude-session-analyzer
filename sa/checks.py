@@ -120,7 +120,7 @@ def _material(sel: Selection, more: Optional[Callable[[str], str]], said: bool =
     the cause; none when the cause is pinned)."""
     ambiguous, grown = headline.untraced(sel, sel.facts)  # the view's own: as every figure, its population
     lines = []
-    share = ambiguous / grown if grown else 0
+    share = ambiguous / grown if num(grown) != "0" else 0  # a share of a base that prints 0: none
     of = headline.OF_GROWTH % tables.pct(share)
     if share >= AMBIGUOUS_MATERIAL and more:
         lines += [style.tag(line, style.WARN) for line in tables.command_lines(

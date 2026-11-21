@@ -1,8 +1,9 @@
-"""A fork that inherited nothing, by reason (D-MISSING-PARENT): its parent
-session was never read, or was read without the call it branched from.
-Either way its copy counts as its own, and the scope says which."""
+"""The scope's lines under the read: the compactions read, and a fork that
+inherited nothing, by reason (D-MISSING-PARENT): its parent session was
+never read, or was read without the call it branched from. Either way its
+copy counts as its own, and the scope says which."""
 import fixtures as fx
-from sa import query, schema, scope
+from sa import glossary, query, schema, scope
 
 
 def _fork(tmp_path, parent):
@@ -39,3 +40,14 @@ def test_a_fork_whose_parent_session_was_never_read_is_missing_its_parent(tmp_pa
     assert _scope(root)[-1].strip() == "1 fork whose %s: %s" % (scope.ORPHANED[0][0], scope.ORPHAN[0])
     # its own session's main window read is not its parent: still missing, filtered out of view or not
     assert query.orphan_forks([f for f in facts if schema.SUBAGENT_DIM in f.dims], facts) == (1, 0)
+
+
+def test_the_population_line_counts_the_unpriced_compactions(tmp_path):
+    root = fx.window_corpus(tmp_path)
+    code, out, err = fx.run_cli("context", "--root", str(root))
+    assert code == 0, err
+    assert "\n      2 compactions (%s not recorded): 1 began a new window, 1 ended their file\n" % scope.SUMMARY in out
+    assert "\nin view: %d windows%s, " % (len(fx.W_FINALS), glossary.MARKER) in out  # marked where counted
+    code, out, err = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path / "plain")))
+    assert code == 0, err
+    assert "compaction" not in "\n".join(fx.sections(out)[0])  # none read: no line

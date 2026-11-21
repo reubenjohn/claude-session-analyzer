@@ -10,6 +10,7 @@ from .schema import Fact
 from .tables import count, num
 
 KEPT = "in view"  # the population line: the windows the time filter and pins kept
+SUMMARY = "each summary's call"  # a compaction's own call: the transcripts record its summary, not the call
 
 
 # Why a fork in view inherited nothing (``query.orphan_forks``), and what follows; singular, plural.
@@ -34,14 +35,14 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
              % (loaded.since_days, " (default)" if since_default else ""))
     marks = windows.compactions(loaded)
     compacted = [style.tag(line, "", values=((0, len(line)),)) for line in [  # no term's first *: the in-view line's
-        "      %s: %s began a new window, %s ended their file; summary calls unrecorded"
-        % (count(sum(marks.values()), "compaction"), num(marks["started"]), num(marks["ended"]))] if marks]
+        "      %s (%s not recorded): %s began a new window, %s ended their file"
+        % (count(sum(marks.values()), "compaction"), SUMMARY, num(marks["started"]), num(marks["ended"]))] if marks]
     plural = schema.PLURAL[carrier]
     head = "read: %s %s under " % (count(len(loaded.files), "file"), since.replace("modified in the", "from the")
                                    if loaded.since_days is not None else since)
     callless = len({f.name for f in loaded.files} - {f.window.file for f in forest})  # read, but no window
     cut = [text for n, text in ((loaded.skipped_lines, count(loaded.skipped_lines, "line") + " skipped"),
-                                (loaded.duplicate_records, count(loaded.duplicate_records, "repeat") + " skipped"),
+                                (loaded.duplicate_records, count(loaded.duplicate_records, "duplicate") + " counted once"),
                                 (callless, "%s with no call" % num(callless))) if n]
     root = tables.tilde(loaded.root)  # a value: a directory named like a term is not the term
     tail = root + ("; " + ", ".join(cut) if cut else "")  # what the read skipped, said when there is any
