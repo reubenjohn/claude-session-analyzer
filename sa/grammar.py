@@ -133,6 +133,10 @@ def parse(argv: Sequence[str]) -> Args:
         if view in RETIRED:
             raise UsageError("%s is retired: %s" % (view, RETIRED[view]),
                              "e.g. %s context -v" % PROG if view == "explain" else "see %s -h" % PROG)
+        split = view.split()
+        if len(split) > 1 and split[0] in VIEWS:  # quoted whole: the shell passed one word
+            raise UsageError("unknown command %r: one word, its spaces quoted" % view,
+                             "as separate words: " + run(*(split + words)))
         near = difflib.get_close_matches(view, VIEWS, 1, 0.6)
         raise UsageError("unknown command %r: %s" % (view, "did you mean %s?" % near[0] if near else
                                                        "the commands are spend and context"),

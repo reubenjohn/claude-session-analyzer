@@ -124,6 +124,7 @@ def test_a_mistake_keeps_only_the_words_that_read_right(homes):
     home = homes["realistic"]
     tool, command = schema.TOOL_DIM, schema.COMMAND_DIM
     for args, said in ((("contxt", "--were", "tol=Bash"), "did you mean %s" % CONTEXT),
+                       (("%s %s=Bash" % (CONTEXT, tool),), "separate words: %s" % grammar.run(CONTEXT, "%s=Bash" % tool)),
                        ((CONTEXT, "%s=Bash" % tool, "%s=Read" % tool), "keep one"),
                        ((CONTEXT, "%s=none" % command), grammar.quote("%s=%s" % (command, schema.residual_label(command)))),
                        ((CONTEXT, grammar.BY, grammar.FACTS[SPEND]), grammar.FACTS[CONTEXT])):
