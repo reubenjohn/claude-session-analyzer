@@ -190,3 +190,34 @@ def test_a_base_that_looks_like_a_cause_row_says_what_it_holds(homes):
             assert abs(sum(int(p.replace(",", "")) for p in parts) - base) <= len(parts), (args, dim, note)
             said += 1
     assert said >= 2  # vacuity guard: by tool and by command each differ from every cause row
+
+
+LEVER = re.compile(r"^  ([\d,]+) windows? × ([\d,]+) tokens each on average: fewer windows \(([\d,]+) (\w+)\)"
+                   r" or smaller starts$", re.M)
+
+
+def test_the_starting_context_pin_says_its_lever_in_the_runs_numbers(homes):
+    """Round 4: no table splits the starting context by content, so its
+    pin says the lever: the windows it started, each one's start on
+    average (as its changes' tokens print), and the start most had."""
+    home = homes["realistic"]
+    out = ok(home, CONTEXT, "%s=%s" % (schema.CAUSE_DIM, schema.STARTING_CONTEXT), grammar.BY,
+             grammar.FACTS[CONTEXT])
+    m = LEVER.search(out)
+    assert m, out
+    windows = re.search(r" in ([\d,]+) windows", out.splitlines()[1]).group(1)
+    assert m.group(1) == windows and m.group(4) in schema.STARTS and int(m.group(3)) <= int(windows.replace(",", ""))
+    assert not LEVER.search(ok(home, CONTEXT, "%s=%s" % (schema.CAUSE_DIM, schema.REPLIES)))  # vacuity guard
+
+
+def test_a_subagents_window_row_names_its_subagent(homes):
+    """Round 4: a window table's row whose window is a subagent's says
+    which, as the subagent table prints it; the row's value stays the id."""
+    home = homes["realistic"]
+    subagents = [label for _, labels in parsed_tables(ok(home, SPEND, grammar.BY, schema.SUBAGENT_DIM))
+                 for label in labels if label != schema.residual_label(schema.SUBAGENT_DIM)]
+    for view in grammar.VIEWS:
+        rows = [line for line in ok(home, view, grammar.BY, schema.WINDOW_DIM).splitlines()
+                if re.match(r"^[0-9a-f]{8} ", line)]
+        named = [line for line in rows if any(line.endswith("  " + s) for s in subagents)]
+        assert named and len(named) < len(rows), rows  # vacuity guard: a main window names none

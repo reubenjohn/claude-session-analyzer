@@ -75,8 +75,8 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                 body += tables.table(
                     grouped, view.metric, None if by else LIMIT, total=total, names=names,
                     counts=counts, more=inv.command(by=dim), parts=notes.parts(sel, dim, view.metric),
-                    glosses=GLOSSES if dim == schema.CAUSE_DIM else {  # shrink's, above its = average call
-                        schema.SHRINK: GLOSSES[schema.SHRINK]} if total else None,
+                    glosses=GLOSSES if dim == schema.CAUSE_DIM else dict({  # shrink's, above its = average call
+                        schema.SHRINK: GLOSSES[schema.SHRINK]} if total else {}, **subagents(sel, dim, names)),
                     pin=inv.command(add=[(dim, schema.residual_label(dim))]), causes=causes and dim != schema.CAUSE_DIM,
                     base_parts=notes.base_parts(sel, dim, view.metric), signed=not closed) + (
                     [WHOLE_WINDOWS if sel.drill else WINDOW_ROWS] * any(n == tables.AVG_CALL for n, _ in counts or ())
@@ -86,7 +86,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
     # the glosses beside their commands align; one that goes under its command sets no column
     pad = max([len(c) for c, g in ways if len(c) + 2 + len(g) <= tables.WIDTH]
               + [len(inv.command(by=by, verbose=True))])
-    above = (read + [""] + headline.headline(view, sel, forest, names) + next_step(view, sel, by, inv, names)
+    above = (read + [""] + headline.headline(view, sel, forest, names) + start_lever(sel) + next_step(view, sel, by, inv, names)
              + [""] + body)
     if view.reconciles:  # a trigger's command keeps the pins (a shrink's, of whole windows, the window pins)
         def more(c: str) -> str:
@@ -109,6 +109,15 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
     tail = [line for c, gloss in ways for line in notes.pointer(c, gloss, pad)] + (block if verbose else deeper)
     sep = [""] if not tail and above[-1] else []  # the ways deeper and the checks share a section
     return lines[:len(above)] + tail + sep + lines[len(above):] + (worked if verbose else [])
+
+
+def subagents(sel: Selection, dim: str, names: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    """In a window table, a subagent's window's gloss: its subagent as
+    the subagent table prints it (the row's value stays the typable id)."""
+    if dim != schema.WINDOW_DIM:
+        return {}
+    return {schema.window_value(f.window): tables.value(schema.SUBAGENT_DIM, f.dims[schema.SUBAGENT_DIM], names)
+            for f in sel.window_facts if f.dims.get(schema.SUBAGENT_DIM)}
 
 
 # A cause's gloss beside its row, where the line has room: never a synonym (UX_PRINCIPLES 2).
@@ -145,6 +154,26 @@ def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Coun
 WHOLE_WINDOWS = "windows, calls, avg call: of whole windows with a matching change; part of avg ÷ all calls"
 WINDOW_ROWS = "a row: whole windows; part of avg: all they held ÷ all calls, before shrink; avg call ÷ its calls"
 NEXT = "→ next: "
+
+
+def start_lever(sel: Selection) -> List[str]:
+    """Under a ``cause=starting_context`` pin, which no table splits by
+    content, its lever in the run's own numbers: the windows started, the
+    tokens each started with on average (its changes' own tokens), and the
+    start most windows had."""
+    if list(sel.drill) != [(schema.CAUSE_DIM, schema.STARTING_CONTEXT)]:
+        return []
+    starts = [f for f in sel.facts if f.kind == schema.INCREMENT]
+    by = query.group(starts, schema.STARTED_BY_DIM, schema.CONTEXT_DELTA)
+    top = max((r for r in by.rows if r.kind == query.REGULAR), key=lambda r: r.count, default=None)
+    if not starts or top is None:
+        return []
+    head = "  %s × %s tokens each on average:" % (count(len({f.window for f in starts}), schema.WINDOW_DIM),
+                                                 num(query.total(starts, schema.CONTEXT_DELTA) / len(starts)))
+    lever = "fewer windows (%s %s) or smaller starts" % (num(top.count), top.value)
+    lines = [head + " " + lever] if len(head) + 1 + len(lever) <= tables.WIDTH else [head, "    " + lever]
+    return [style.tag(line, "", values=((line.find(top.value), line.find(top.value) + len(top.value)),) * (
+        top.value in line)) for line in lines]  # a start is a value: no term's * in it
 
 
 def next_step(view: View, sel: Selection, by: Optional[str], inv: grammar.Invocation,

@@ -134,7 +134,7 @@ def test_a_main_window_is_selected_by_its_window_value_alone(tmp_path):
         assert schema.WINDOW_DIM not in cli.VIEWS[view].tables
         code, out, err = fx.run_cli(view, "--root", str(root), "by", schema.WINDOW_DIM)
         assert code == 0, err
-        rows = [l.split()[0] for l in out.splitlines() if l.endswith("%")]  # the regular rows
+        rows = [l.split()[0] for l in out.splitlines() if re.match(r"^[0-9a-f]{8} .*\d%($|  )", l)]  # a share, a gloss
         assert sorted(rows) == sorted({f.dims[schema.WINDOW_DIM] for f in facts})  # one row per window
         assert main in rows
 
