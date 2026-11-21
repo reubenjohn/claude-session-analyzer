@@ -141,7 +141,7 @@ def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Coun
 # Under a window table with an avg call, what each figure is over: a row's counts are of whole
 # windows (under a drill, those with a change the pins kept); its part of avg is over every call.
 WHOLE_WINDOWS = "windows, calls, avg call: of whole windows with a matching change; part of avg ÷ all calls"
-WINDOW_ROWS = "a row: whole windows; part of avg: all they held ÷ all calls, before shrink; avg call ÷ its calls"
+WINDOW_ROWS = "a row: whole windows; part of avg: all they held ÷ all calls; avg call: their calls' mean size"
 NEXT = "→ next: "
 
 

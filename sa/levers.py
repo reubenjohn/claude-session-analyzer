@@ -23,7 +23,7 @@ def open_dims(sel: Selection, dims: Tuple[str, ...], carrier: str) -> List[str]:
             if len({f.dims.get(dim) for f in sel.facts if f.kind == carrier}) > 1]
 
 
-LARGEST = "largest: "  # the growth's largest part, walked down the levers: a part, never all of it
+LARGEST = "largest part: "  # the growth's largest part, walked down the levers: a part, never all of it
 WITHIN = ", of which "  # the walk's next step: the largest row within the one before
 
 

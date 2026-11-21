@@ -62,7 +62,7 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
 
 
 SIGNED = "-"  # a signed row's share: in none
-SHARES = "the shares above: of %s, before shrink"  # beside the headline's shrink row: their base
+SHARES = "shares' base %s + this = the average"  # beside the headline's shrink row: as the table's ``= 100% + this``
 
 
 def shrunk(view, sel: Selection) -> float:
@@ -156,7 +156,7 @@ def _block(rows: List[Tuple[str, float, Optional[float], str]], extra: List[str]
     return lines
 
 
-SUM = "= "  # a starting context line's sum
+SUM = "parts of avg: "  # a starting context line's sum: parts of the average, as the tables' column, never start sizes
 
 
 def _sum(view, starting: List[Fact], calls: Optional[int] = None) -> str:
