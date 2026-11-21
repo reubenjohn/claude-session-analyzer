@@ -85,9 +85,12 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
               + [len(inv.command(by=by, verbose=True))])
     above = (read + [""] + headline.headline(view, sel, forest, names) + next_step(view, sel, by, inv, names)
              + [""] + body)
-    if view.reconciles:  # a trigger's command keeps the pins; none when the pins leave one cause
+    if view.reconciles:  # a trigger's command keeps the pins (a shrink's, of whole windows, the window pins)
+        def more(c: str) -> str:
+            kept = [p for p in inv.pins if c != schema.SHRINK or p[0] in schema.WINDOW_DIMENSIONS]
+            return inv._replace(pins=tuple(kept)).command(add=[(schema.CAUSE_DIM, c)])
         closing, worked = checks.context(sel, None if len(query.values(sel.facts, schema.CAUSE_DIM, view.metric)) < 2 else (
-            lambda c: inv.command(add=[(schema.CAUSE_DIM, c)])),
+            more),
             said=not sel.drill and any(t.dim == schema.CAUSE_DIM for t, _ in shown))
     else:
         closing, worked = checks.spend(sel, [t for t, _ in shown])

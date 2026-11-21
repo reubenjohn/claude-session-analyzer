@@ -1,6 +1,7 @@
 """Corpora for the screen tests, each under a throwaway HOME so the root
 prints as ``~``: ``wide`` (one window whose tool and command tables are
-cut), ``huge`` (9- and 10-digit figures, long project names) and ``realistic`` (the shape of a real week: several projects, uuid
+cut), ``huge`` (9- and 10-digit figures, long project names), ``triggers`` (every
+ON TRIGGER line at once) and ``realistic`` (the shape of a real week: several projects, uuid
 sessions, typed subagents, many tools and commands, replies, user text,
 ambiguous gaps, a shrink, every peak band). The default-screen budget is
 measured on ``realistic`` as well as on the README fixture, so the gate
@@ -49,11 +50,11 @@ def _id(n):
     return "%08x-0000-4000-8000-%012x" % (0xabc00000 + n, n)
 
 
-def _window(n, session, start, grow, agent=None, calls=CALLS, write=0):
+def _window(n, session, start, grow, agent=None, calls=CALLS, write=0, shrink=300):
     """One window of ``calls`` calls: a tool use per call, its result read
     back with the reply; every fourth gap batches two results (ambiguous),
-    one gap shrinks, one brings user text; each call writes ``write``
-    tokens to the 1-hour cache."""
+    one gap shrinks by ``shrink``, one brings user text; each call writes
+    ``write`` tokens to the 1-hour cache."""
     u = lambda k: "u%03d-%04d" % (n, k)
     records, size, k = [], start, 0
     for c in range(calls):
@@ -66,7 +67,7 @@ def _window(n, session, start, grow, agent=None, calls=CALLS, write=0):
         if c == 6:
             records.append(fx.user_text(u(k + 2), "go on", session))
         k += 3
-        size += -300 if c == 9 else (40 + c) + grow * (1 + (n + c) % 5)
+        size += -shrink if c == 9 else (40 + c) + grow * (1 + (n + c) % 5)
     records.append(fx.assistant(u(k), "m%03d-999" % n, fx.usage(size, 5), [], session))
     return [dict(r, agentId=agent) for r in records] if agent else records
 
@@ -87,6 +88,21 @@ def realistic(home, name="proj", at=None):
                 fx.write_jsonl(path, _window(n, session, STARTS[n % 4], 650 * (1 + n % 6), agent))
                 path.with_suffix(".meta.json").write_text(json.dumps({"agentType": "general-purpose"}))
                 n += 1
+
+
+def triggers(home):
+    """Every ON TRIGGER line at once, on a real week's shape: the
+    realistic corpus, the window corpus's compactions, fork and replay, the
+    cli corpus's fork whose parent is missing, and windows whose shrinks
+    pass ``checks.SHRINK_MATERIAL`` beside an ambiguous share past
+    ``AMBIGUOUS_MATERIAL``: the default screens' worst case for the budget."""
+    realistic(home)
+    fx.window_corpus(home / ".claude")
+    fx.cli_corpus(home / ".claude")
+    for n in range(3):
+        session = _id(800 + n)
+        fx.write_jsonl(_project(home, "shrinks") / (session + ".jsonl"),
+                       _window(n, session, 150000, 650, shrink=60000))
 
 
 HUGE = (4, 250, 900000, 880000)  # windows, calls each, first call's size, 1h cache writes a call
