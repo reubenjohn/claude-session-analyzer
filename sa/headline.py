@@ -3,6 +3,7 @@ context, the average context per call, D-PER-CALL), then the starting
 context by what started each window and the growth walked down the view's
 levers (D-HEADLINE-TWO-LINES), each in the total's unit. A pin
 omits every lever whose facts all share one value."""
+import re
 import textwrap
 from typing import Dict, List, Optional, Tuple
 
@@ -53,8 +54,7 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
             rows.append((schema.SHRINK, sel.total - added, SIGNED, "! %s, %s: %s" % trigger if trigger else ""))
     elif top is not None and added:
         rows.append(("largest " + dims[0], top.mass, None, _name(top, dims, names) + path))
-    heads = [part for text in line.split("\n") for part in textwrap.wrap(
-        text, tables.WIDTH - len(glossary.MARKER), subsequent_indent="    ", break_on_hyphens=False)]  # room for a *
+    heads = [part for text in line.split("\n") for part in clauses(text, tables.WIDTH - len(glossary.MARKER))]
     labels = drill_labels(sel, names) if per_call and sel.drill else []
     return [style.tag(part, style.HEADLINE, values=style.value_spans(part, [("", l) for l in labels]) * (i == 0))
             for i, part in enumerate(heads)] + _block(rows, extra)
@@ -73,6 +73,21 @@ def shrunk(view, sel: Selection) -> float:
         return 0
     shrink = query.total([f for f in carried if f.dims.get(schema.CAUSE_DIM) == schema.SHRINK], view.metric, sel.calls)
     return shrink if num(shrink) != "0" and sel.total - shrink else 0
+
+
+def clauses(text: str, width: int, indent: str = "    ") -> List[str]:
+    """``text`` within ``width`` (room left for a ``*``), broken after a
+    clause's comma, never between a number and its noun
+    (``over 22,368 calls in 551 windows`` stays whole); a clause wider
+    than a line alone is broken between words."""
+    lines: List[str] = []
+    for clause in re.split(r"(?<=,) ", text):
+        if lines and len(lines[-1]) + 1 + len(clause) <= width:
+            lines[-1] += " " + clause
+        else:
+            lines += textwrap.wrap(clause, width, initial_indent=indent if lines else "",
+                                   subsequent_indent=indent, break_on_hyphens=False)
+    return lines
 
 
 def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Optional[int] = None) -> str:
