@@ -6,22 +6,12 @@ omits every lever whose facts all share one value."""
 import textwrap
 from typing import Dict, List, Optional, Tuple
 
-from . import glossary, query, schema, style, tables
+from . import glossary, levers, query, schema, style, tables
 from .query import Selection
 from .schema import Fact
 from .tables import at, count, num, pct
 
 Names = Optional[Dict[str, str]]  # a subagent id -> its printed label (``cli.subagent_names``)
-
-
-def open_dims(sel: Selection, dims: Tuple[str, ...], carrier: str) -> List[str]:
-    """The dimensions left open: those whose carrier facts do not all share
-    one value, pinned or not (a pinned command implies its tool, a pinned
-    window its subagent, session and project; a corpus of one ``peak``
-    band has none to pin; no fact, none): a table or lever over one value only repeats
-    the filter, or the scope."""
-    return [dim for dim in dims
-            if len({f.dims.get(dim) for f in sel.facts if f.kind == carrier}) > 1]
 
 
 def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None) -> List[str]:
@@ -43,29 +33,25 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
     carried = [f for f in sel.facts if f.kind == spec.carrier]
     added = sel.total - query.total([f for f in carried if f.dims.get(schema.CAUSE_DIM) == schema.SHRINK],
                                     view.metric, sel.calls)
-    levers = open_dims(sel, view.levers, spec.carrier)
+    dims = levers.open_dims(sel, view.levers, spec.carrier)
     starting = [f for f in carried if f.dims.get(schema.CAUSE_DIM) in STARTING] if view.starts else []
     mass = query.total(starting, view.metric, sel.calls)
     rows, extra = [], []  # the block's (what, tokens, share, where from), and the lines under its first
-    top, path = _path(sel.facts, levers, view.metric, names, sel.calls)
+    top, path = levers.path(sel.facts, dims, view.metric, names, sel.calls)
     if starting and added:
         rows.append((glossary.printed(schema.STARTING_CONTEXT), mass, mass / added,
                      _sum(view, starting, sel.calls)))
         extra = copied(sel, forest)
         if added - mass:
-            rows.append((glossary.GROWTH, added - mass, (added - mass) / added, LARGEST + "%s %s" % (
-                _name(top, levers, names), num(top.mass)) + path if top else ""))
+            rows.append((glossary.GROWTH, added - mass, (added - mass) / added, levers.LARGEST + "%s %s" % (
+                _name(top, dims, names), num(top.mass)) + path if top else ""))
     elif top is not None and added:
-        rows.append(("largest " + levers[0], top.mass, None, _name(top, levers, names) + path))
+        rows.append(("largest " + dims[0], top.mass, None, _name(top, dims, names) + path))
     heads = [part for text in line.split("\n") for part in textwrap.wrap(
         text, tables.WIDTH - len(glossary.MARKER), subsequent_indent="    ", break_on_hyphens=False)]  # room for a *
     labels = drill_labels(sel, names) if per_call and sel.drill else []
     return [style.tag(part, style.HEADLINE, values=style.value_spans(part, [("", l) for l in labels]) * (i == 0))
             for i, part in enumerate(heads)] + _block(rows, extra)
-
-
-LARGEST = "largest: "  # the growth's largest part, walked down the levers: a part, never all of it
-WITHIN = ", of which "  # the walk's next step: the largest row within the one before
 
 
 def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Optional[int] = None) -> str:
@@ -233,33 +219,3 @@ def pins(pairs: List[Tuple[str, str]], names: Names = None) -> str:
                                 for d, v in pairs) if pairs else ""
 
 
-def _largest(table: query.Table) -> Optional[query.Row]:
-    """The largest regular row: the first, the rows being sorted by mass."""
-    return next((r for r in table.rows if r.kind == query.REGULAR), None)
-
-
-def _path(facts: List[Fact], levers: List[str], metric: str,
-          names: Names = None, calls: Optional[int] = None) -> Tuple[Optional[query.Row], str]:
-    """The first lever's largest row, and the walk from it: each next lever
-    refines the row before, ``WITHIN`` the largest row within it; when a row of
-    that lever elsewhere is strictly larger, ``; top <lever>`` names it,
-    never silent. A row with none of the lever within it (a top tool with
-    no command: Agent, MCP tools) still has the largest elsewhere named,
-    then ends the walk. The shares are the tables'."""
-    if not levers:
-        return None, ""
-    top = _largest(query.group(facts, levers[0], metric, calls))
-    if top is None:
-        return None, ""
-    lead, text = query.select(facts, [(levers[0], top.value)]), ""
-    for dim in levers[1:]:
-        within = _largest(query.group(lead, dim, metric, calls))
-        if within is not None:
-            text += WITHIN + "%s %s" % (tables.value(dim, within.value, names), num(within.mass))
-        overall = _largest(query.group(facts, dim, metric, calls))
-        if overall is not None and overall.mass > (within.mass if within else 0):
-            text += "; top %s %s %s" % (dim, tables.value(dim, overall.value, names), num(overall.mass))
-        if within is None:
-            break
-        lead = query.select(lead, [(dim, within.value)])
-    return top, text

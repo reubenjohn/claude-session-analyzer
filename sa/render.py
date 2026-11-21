@@ -4,7 +4,7 @@ checks. The tables are grouped here from the selection's facts; its total
 and reconciliation come with it, so nothing here decides the exit status."""
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
-from . import checks, glossary, grammar, headline, leaves, notes, paths, query, schema, scope, style, tables
+from . import checks, glossary, grammar, headline, leaves, levers, notes, paths, query, schema, scope, style, tables
 from .corpus import Corpus
 from .query import Selection
 from .schema import Fact
@@ -46,7 +46,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                              LIMIT, lambda w: inv.command(by=schema.WINDOW_DIM) if w is None else inv.command(
                                  by=facts_by, add=[(schema.WINDOW_DIM, w)]), paths.tilde(loaded.root)) + [""]
     else:
-        dims = by.split(",") if by else headline.open_dims(sel, view.tables, spec.carrier)
+        dims = by.split(",") if by else levers.open_dims(sel, view.tables, spec.carrier)
         above, repeats, printed = None, [], []
         causes = schema.CAUSE_DIM in dims  # its rows are every catch-all's parts: none repeat under them
         closed = False  # the shrink row and the = average call print once a screen, in the first table
@@ -196,7 +196,7 @@ def next_step(view: View, sel: Selection, by: Optional[str], inv: grammar.Invoca
         top = max({f.window for f in carried}, key=lambda k: sum(
             abs(f.metrics[view.metric]) for f in carried if f.window == k))  # as ``leaves`` orders them
         add = [(schema.WINDOW_DIM, schema.window_value(top))]
-    for dim in headline.open_dims(sel, view.levers, carrier) if not add else ():
+    for dim in levers.open_dims(sel, view.levers, carrier) if not add else ():
         top = next((r for r in query.group(sel.facts, dim, view.metric, sel.calls).rows
                     if r.kind == query.REGULAR), None)
         if top is not None:

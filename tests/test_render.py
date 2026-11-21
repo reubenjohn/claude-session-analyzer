@@ -6,7 +6,7 @@ import re
 import pytest
 
 import fixtures as fx
-from sa import cli, glossary, grammar, headline, leaves, query, render, schema, tables
+from sa import cli, glossary, grammar, headline, leaves, levers, query, render, schema, tables
 from sa.schema import Locator
 
 ROWS = [query.Row("a", 60, 2, query.REGULAR), query.Row("b", 30, 1, query.REGULAR),
@@ -17,9 +17,9 @@ DIM = schema.PROJECT_DIM  # declared, with no residual note
 TOOL, HEAD = schema.TOOL_DIM, schema.COMMAND_DIM
 
 
-def _top(facts, levers, metric):
+def _top(facts, dims, metric):
     """The lever walk as the headline reads it: the top row, then the path."""
-    top, path = headline._path(facts, levers, metric)
+    top, path = levers.path(facts, dims, metric)
     return "" if top is None else "%s %s%s" % (top.value, tables.num(top.mass), path)
 
 
@@ -128,7 +128,7 @@ def test_an_equal_head_under_another_tool_is_not_named_as_the_top():
     """Read:py 60 ties Bash:ls 60 within Bash and, booked first, wins the
     head table's stable sort: only a strictly larger head is named."""
     tie = [_inc(60, 1, "Read", "Read:py"), _inc(60, 2, "Bash", "Bash:ls"), _inc(40, 3, "Bash", "Bash:make")]
-    assert headline._largest(query.group(tie, HEAD, fx.DELTA)).value == "Read:py"
+    assert levers.largest(query.group(tie, HEAD, fx.DELTA)).value == "Read:py"
     assert _top(tie, [TOOL, HEAD], fx.DELTA) == "Bash 100, of which Bash:ls 60"
     larger = [tie[0]._replace(metrics={fx.DELTA: 61})] + tie[1:]  # vacuity guard
     assert _top(larger, [TOOL, HEAD], fx.DELTA).endswith("; top %s Read:py 61" % HEAD)
@@ -141,7 +141,7 @@ def test_a_top_tool_with_no_head_still_names_the_top_head():
     headless = [_inc(90, 1, "Agent"), _inc(60, 2, "Bash", "Bash:cat")]
     assert _top(headless, [TOOL, HEAD], fx.DELTA) == "Agent 90; top %s Bash:cat 60" % HEAD
     assert _top(headless[:1], [TOOL, HEAD], fx.DELTA) == "Agent 90"
-    assert headline.WITHIN in _top(FACTS, [TOOL, HEAD], fx.DELTA)  # vacuity guard
+    assert levers.WITHIN in _top(FACTS, [TOOL, HEAD], fx.DELTA)  # vacuity guard
 
 
 def test_the_cause_table_prints_whole_whatever_the_limit(tmp_path):

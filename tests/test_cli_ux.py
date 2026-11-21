@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import fixtures as fx
-from sa import checks, cli, corpus, glossary, grammar, headline, notes, paths, render, schema, tables
+from sa import checks, cli, corpus, glossary, grammar, headline, levers, notes, paths, render, schema, tables
 
 CONTEXT = cli.VIEWS["context"]
 
@@ -215,7 +215,7 @@ def test_the_answer_and_checks_words_each_explain(tmp_path):
     assert re.search(r"^%s\s.*%%  %s$" % (schema.REPLIES, re.escape(render.GLOSSES[schema.REPLIES])), out, re.M)
     verbose = fx.run_cli("context", "--root", str(root), "-v")[1]
     assert "\n  18 calls after their window's first = 21 calls - 3 windows, " in fx.worked(verbose)
-    assert headline.WITHIN in out and glossary.GROWTH not in glossary.GLOSSARY  # plain words, no entry, no *
+    assert levers.WITHIN in out and glossary.GROWTH not in glossary.GLOSSARY  # plain words, no entry, no *
     assert glossary.GROWTH + glossary.MARKER not in out
 
 

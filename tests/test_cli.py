@@ -7,7 +7,7 @@ import re
 import pytest
 
 import fixtures as fx
-from sa import checks, cli, glossary, grammar, headline, notes, render, schema, tables, walk
+from sa import checks, cli, glossary, grammar, headline, levers, notes, render, schema, tables, walk
 from sa.schema import INCREMENT
 
 CONTEXT, SPEND = cli.VIEWS["context"], cli.VIEWS["spend"]
@@ -32,7 +32,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     assert first == ("%s84,709 %s, over %d calls in 3 windows; %s%s 84,333 99.5%% = %s 84,000"
                      " + %s 333; %s 433 0.5%% %sBash 214, of which Bash:pytest 214") % (
         fx.total_line(CONTEXT.metric), fx.unit(CONTEXT.metric), len(held), schema.STARTING_CONTEXT, glossary.MARKER,
-        schema.SESSION_START, schema.FORK, glossary.GROWTH, headline.LARGEST)  # a start by its typable value
+        schema.SESSION_START, schema.FORK, glossary.GROWTH, levers.LARGEST)  # a start by its typable value
     assert fx.average(out) == [answer[0]]  # the level is the first line, not a line of its own
     assert re.search(r"^%s\s+84,333\s+99\.5%%  %s$" % (  # one base, and its gloss
         schema.STARTING_CONTEXT, re.escape(render.GLOSSES[schema.STARTING_CONTEXT])), out, re.M)

@@ -318,7 +318,7 @@ The trigger-heavy default `context` fits 46 lines; no budget raised.
 - Fork / compaction / replay counts are small (10 / 9 / 0): re-measure
   before pinning; D-INHERITED-HELD's exact expansion is unmeasured since
   D-ONE-SWEEP (`expand`, git 048b3ff).
-- Headroom: `sa/sweep.py`, `query.py`, `tables.py`, `headline.py`,
+- Headroom: `sa/sweep.py`, `query.py`, `tables.py`,
   `grammar.py` and `render.py` sit within 1KB of the 15,000-byte cap.
 
 **D-DOC-CAPS.** Owner-authorized 2026-11-20: README 5,000 -> 6,000,

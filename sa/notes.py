@@ -13,7 +13,7 @@ import re
 import textwrap
 from typing import Dict, List, Sequence, Tuple
 
-from . import glossary, headline, leaves, query, schema, style, tables
+from . import glossary, headline, leaves, levers, query, schema, style, tables
 from .tables import WIDTH, count, num, pct, value
 
 HEAD = "-v: "  # each part of the block opens with it
@@ -179,7 +179,7 @@ def also_by(sel: query.Selection, view, carrier: str, printed: List[str],
     """The tables a screen leaves out that would split its facts: the
     command for the first, its gloss ``also by`` the rest, each ``by DIM`` away."""
     order = list(view.also) + [d for d in schema.KIND_DIMENSIONS[carrier] if d not in view.also]
-    rest = [d for d in headline.open_dims(sel, tuple(order), carrier) if d not in printed]
+    rest = [d for d in levers.open_dims(sel, tuple(order), carrier) if d not in printed]
     if not rest:
         return []
     return [(inv.command(by=rest[0]), ALSO + ", ".join(rest[1:]) if rest[1:] else "")]
