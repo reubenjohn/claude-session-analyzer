@@ -58,13 +58,13 @@ A table's rows are the values to filter to (`DIM=VALUE`, as printed);
 
 <!-- example: context by peak | by peak -->
 ```
-by peak         part of avg  windows  calls  avg call  share
-200K+                83,811        1      7   251,376   98.9%
-0-50K                   955        2     14     1,376    1.1%
-= 100%               84,766        3     21         -  shares' base: the rows above
-shrink*                 -57        -      -         -       -
+by peak                     part of avg  windows  calls  avg call  share
+200K+                            83,811        1      7   251,376   98.9%
+0-50K                               955        2     14     1,376    1.1%
+= 100%                           84,766        3     21         -  shares' base: the rows above
+shrink*                             -57        -      -         -       -
     the window got smaller; = 100% + this = the average
-= average call       84,709        3     21         -        ✓ = mean call size
+= average context per call       84,709        3     21         -        ✓ = mean call size
 a row: whole windows; part of avg: all they held ÷ all calls, before shrink; avg call ÷ its calls
 ```
 

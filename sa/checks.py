@@ -31,7 +31,7 @@ AMBIGUOUS_MATERIAL = 0.10  # of growth (D-AMBIGUOUS-OF-GROWTH): an ambiguous sha
 SHRINK_MATERIAL = 0.01     # likewise, |shrink|
 OK = "%s numbers add up" % tables.OK_MARK
 LAST_SIZES = "windows' last sizes"  # what the changes sum to: each window's size at its end
-CHECKED = "%s over %s: rows to the average call, changes to each window's last size"
+CHECKED = "%s over %s: rows to the average, changes to each window's last size"
 INDENT = "  "
 
 

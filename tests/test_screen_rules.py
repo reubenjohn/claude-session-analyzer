@@ -70,3 +70,13 @@ def test_a_check_says_a_thing_once(root):
     out = ok(root, SPEND, grammar.BY, ",".join((schema.PEAK_DIM, schema.SUBAGENT_DIM, schema.PROJECT_DIM)))
     said = [line for line in out.splitlines() if line.startswith(tables.OK_MARK)]
     assert len(said) == len(set(said)) and len(said) >= 2, said  # vacuity guard: two tables add up differently
+
+
+def test_the_figure_the_cause_table_closes_on_is_named_as_the_headline_names_it(root):
+    """One name for one figure: the headline's term, then the closing row's
+    label, the same words and the same figure."""
+    out = ok(root, CONTEXT)
+    term = glossary.printed(glossary.AVERAGE).replace("_", " ")
+    figure = re.match(r"^%s\*? ([\d,]+) " % re.escape(term), fx.headline(out))
+    closing = [line for line in out.splitlines() if line.startswith("= %s " % term)]
+    assert figure and len(closing) == 1 and closing[0].split()[len(term.split()) + 1] == figure.group(1), out

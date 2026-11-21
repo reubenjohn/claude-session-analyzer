@@ -3,7 +3,7 @@ block and the commands it prints, each wrapped command rejoined
 (``joined``). ``fixtures`` re-exports these; corpora are built there."""
 import re
 
-from sa import glossary, notes, schema
+from sa import glossary, notes, schema, tables
 
 AVERAGE = glossary.marked(glossary.AVERAGE).replace("_", " ") + " "
 
@@ -159,7 +159,7 @@ def sums(out):
             if m:
                 rows.append((section[i - 1] if not m.group(1).strip() else m.group(1), _n(m.group(2))))
                 beside = re.search(r"  (= [^✓]*\d)$", line)
-                if beside and not line.startswith("= average call"):
+                if beside and not line.startswith(tables.TOTAL_LABEL):
                     found.append((line, _terms(beside.group(1)), rows[-1][1], " more " in beside.group(1)))
             elif table and body.startswith("= ") and rows:
                 found.append((body, _terms(body), rows[-1][1], " more " in body))
@@ -177,8 +177,8 @@ def sums(out):
             base = labels.index("= 100%")
             folded = any(re.match(r"^\+[\d,]+ more$", label) for label in labels[:base])
             found.append((section[0], [m for _, m in rows[:base]], rows[base][1], folded))
-            if "= average call" in labels:
-                total = labels.index("= average call")
+            if tables.TOTAL_LABEL in labels:
+                total = labels.index(tables.TOTAL_LABEL)
                 found.append((section[0] + " (closing)", [m for _, m in rows[base:total]], rows[total][1], False))
     priced = re.findall(r"^  (?:\+ )?[\w ]+ ×[\d.]+ +(%s)  = " % FIGURE, out, re.M)
     spend = re.search(r"^  = spend +(%s)  " % FIGURE, out, re.M)

@@ -73,7 +73,7 @@ repeated records skipped when any: corpus-wide) and `in view where <filters>:` (
 (`part of avg`, `spend`), its count, `share`; `= 100%` is the base of the
 shares; the catch-all row (`no tool`, `main`: facts lacking the
 dimension) shows its parts; `shrink` is signed, in no share. The
-`context` cause table ends `= average call  ✓ = mean call size`. The
+`context` cause table ends `= average context per call  ✓ = mean call size`. The
 default screen shows the cause, tool and command tables, then the
 command for the rest (`by DIM`, `also by` the others) and for `-v`. Sessions print as 8 hex, like
 subagents and windows; `session=` takes those 8 or the whole id. The checks
@@ -82,11 +82,11 @@ not be traced); `-v` works them in this run's numbers:
 
 <!-- example: context -v | ✓ numbers add up -->
 ```
-✓ numbers add up over 3 windows: rows to the average call, changes to each window's last size
+✓ numbers add up over 3 windows: rows to the average, changes to each window's last size
   ! 31.1% of growth not traced to one source: python3 -m sa context cause=ambiguous
   each change's tokens × calls held         1,778,890
   ÷ calls in view                                  21
-  = average call                               84,709  ✓ = mean measured call size
+  = average context per call                   84,709  ✓ = mean measured call size
   tokens added 254,860 - tokens shrunk 300  = 254,560  ✓ = the windows' last sizes
   shrink row: -1,200 (the -300 tokens shrunk × calls held) ÷ 21 calls = -57
   18 calls after their window's first = 21 calls - 3 windows, counted (not tokens)

@@ -6,7 +6,7 @@ regular rows, the rest folded into ``+N more`` with the command that
 prints them all, the ``= 100%`` row its shares are of, then the rows in
 no share (the catch-all, labelled by what its facts lack and showing its
 parts, unless the cause table on screen shows them; the signed shrink),
-and the ``= average call`` they all add up to: those two once a screen. Every label prints whole: it pins its row as printed.
+and the ``= average context per call`` they all add up to: those two once a screen. Every label prints whole: it pins its row as printed.
 
 A line is a ``str``; one that styles is a ``style.Line`` naming its role,
 which ``style`` paints only when the CLI asks for it, so every test
@@ -20,7 +20,7 @@ from .paths import HOME_NOTE, home
 
 WIDTH = 100  # every line's budget (UX_PRINCIPLES)
 BASE_LABEL = "= 100%"  # the row every share is of
-TOTAL_LABEL = "= average call"  # the row a whole-window cause table closes with: its rows add up to it
+TOTAL_LABEL = "= " + glossary.printed(glossary.AVERAGE).replace("_", " ")  # the row a whole-window cause table closes with: its rows add up to it
 OK_MARK, BAD_MARK = "✓", "✗"
 BASE_NOTE = "shares' base: the rows above"  # beside a base: the rows under it are in no share
 

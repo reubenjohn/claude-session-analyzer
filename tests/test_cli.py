@@ -66,7 +66,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     assert worked[-6:] == [  # -v: the vertical worked equation, in this run's numbers
         row("each change's tokens × calls held", tables.num(sum(held))),
         row("÷ calls in view", len(held)),
-        row("= average call", "84,709", "✓ = mean measured call size"),
+        row(tables.TOTAL_LABEL, "84,709", "✓ = mean measured call size"),
         row(added, "= " + format(3 * fx.FINAL_OCCUPANCY + 250000, ",d"), "✓ = the " + checks.LAST_SIZES),
         "  18 calls after their window's first = 21 calls - 3 windows, counted (not tokens)",
         "    = 6 (33.3% of those calls) one source + 9 (50.0%) ambiguous + 3 shrank  ✓"]

@@ -69,7 +69,7 @@ GLOSSARY: Dict[str, Term] = {
         True, gloss="held at a window's first call"),
     schema.INHERITED: Term(gloss="a fork's copy of its parent"),
     schema.REPLIES: Term(gloss="Claude's replies, read back"),
-    schema.TOOL_RESULT: Term(gloss="tools' output"),
+    schema.TOOL_RESULT: Term(gloss="tools' output; tools also hold some ambiguous"),
     schema.USER_TEXT: Term(gloss="typed by you or a hook; a subagent's prompt"),
     schema.AMBIGUOUS: Term(
         "growth between two calls not traced to one source (e.g. several results at once)",

@@ -75,7 +75,7 @@ def test_the_checks_say_what_is_checked_and_material_uncertainty_its_own(homes):
     for corpus in ("fixture", "realistic", "wide"):
         out = ok(homes[corpus], CONTEXT)
         last = fx.closing(out)
-        assert last[0].startswith(checks.OK) and "average call" in last[0] and "last size" in last[0]
+        assert last[0].startswith(checks.OK) and "the average," in last[0] and "last size" in last[0]
         row = re.search(r"^%s\*?\s+([\d,]+)\s" % schema.AMBIGUOUS, out, re.M)
         grown = float(re.search(r"^  %s[^\d]*([\d,]+)" % glossary.GROWTH, out, re.M).group(1).replace(",", ""))
         share = float(row.group(1).replace(",", "")) / grown if row else 0
