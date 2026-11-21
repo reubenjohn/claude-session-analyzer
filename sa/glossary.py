@@ -55,7 +55,7 @@ GLOSSARY: Dict[str, Term] = {
                            "one step between two calls can be two changes (the previous reply, read"
                            " back, then whatever else entered), so changes outnumber calls", True),
     schema.SPEND: Term("a call's input tokens, each kind weighted by its price, as worked under the ✓",
-                       "paid per call, so no context share is a cost share; what filled it: %s context" % PROG,
+                       "priced per call by cache tier (a read 0.1, a write 1.25 or 2), so a share of context is no share of spend; what filled it: %s context" % PROG,
                        True),
     AVERAGE: Term(
         "what a call held (its context size), averaged over the calls in view",
@@ -69,16 +69,16 @@ GLOSSARY: Dict[str, Term] = {
         True, gloss="held at a window's first call"),
     schema.INHERITED: Term(gloss="a fork's copy of its parent"),
     schema.REPLIES: Term(gloss="Claude's replies, read back"),
-    schema.TOOL_RESULT: Term(gloss="tools' output; tools also hold some ambiguous"),
+    schema.TOOL_RESULT: Term(gloss="tools' output; by tool adds their ambiguous"),
     schema.USER_TEXT: Term(gloss="typed by you or a hook; a subagent's prompt"),
     schema.AMBIGUOUS: Term(
-        "growth between two calls not traced to one source (e.g. several results at once)",
+        "growth between two calls not traced to one source (e.g. two results at once, even of one command)",
         ", ".join("%s (%s)" % r for r in ((schema.SEVERAL, "more than one entered"),
                                           (schema.LESS_THAN_REPLY, "grew by less than the previous call's reply:"
                                                                      " a 500-token reply, then +300"),
                                           (schema.UNEXPLAINED, "none did")))
-        + "; never spread over them; it still names a tool when every candidate came from one;"
-        " by change lists the candidates", True,
+        + "; never spread over them; it still names a tool when every candidate came from one,"
+        " so a tool's row can top tool_result; by change lists the candidates", True,
         gloss="not traced to one source (e.g. 2 results at once)"),
     schema.SHRINK: Term("a window that got smaller between two calls (often, not always, a compaction)",
                         "counted against the average, but left out of growth and the percentages so"

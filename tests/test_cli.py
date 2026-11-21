@@ -49,7 +49,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     # The cause table closes with its rows' sum, the average, against the
     # mean call; the summed total, then the gaps, are the two checks lines, last.
     assert re.search(r"^%s\s+84,709\s+%s = mean call size$" % (tables.TOTAL_LABEL, tables.OK_MARK), out, re.M)
-    trigger = "  ! %s 135 = %s 433: %s context %s=%s --root %s" % (schema.AMBIGUOUS, headline.OF_GROWTH % "31.1%",
+    trigger = "  ! 135 (%s 433) %s: %s context %s=%s --root %s" % (headline.OF_GROWTH % "31.1%", headline.UNTRACED,
         grammar.PROG, schema.CAUSE_DIM, schema.AMBIGUOUS, root)  # ~135 of the ~433 growth (D-AMBIGUOUS-OF-GROWTH)
     assert fx.checks(fx.joined(out)) == (  # what is checked, in plain words; the trigger: its share of growth
         checks.CHECKED % (checks.OK, "3 windows") + "\n" + trigger)

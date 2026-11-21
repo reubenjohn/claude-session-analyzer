@@ -85,15 +85,15 @@ def test_the_checks_say_what_is_checked_and_material_uncertainty_its_own(homes):
         flagged = [l for l in last[1:] if l.lstrip().startswith("!")]
         assert bool(flagged) is material and len(last) == 1 + len(flagged), last
         for line in flagged:
-            said = float(re.search(r"! %s [\d,]+ = ([\d.]+)%% of growth" % schema.AMBIGUOUS, line).group(1))
+            said = float(re.search(r"! [\d,]+ \(([\d.]+)% of growth", line).group(1))
             assert abs(said - 100 * share) < 0.2, (line, share)  # the screen's own rounded figures
             command = line[line.index(PROG):]
             assert "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS) in command and grammar.BY not in command
             assert ok(homes[corpus], *shlex.split(command)[len(PROG.split()):])  # a short screen: its tables
         bare = fx.closing(ok(homes[corpus], CONTEXT, grammar.BY, schema.TOOL_DIM))  # no cause table: said here
         assert bare[1:] == [] if not share else re.match(
-            (r"^  ! %s [\d,]+ = [\d.]+%% of growth " if material else r"^  %s [\d,]+ = [\d.]+%% of growth [\d,]+, ")
-            % schema.AMBIGUOUS,
+            r"^  %s[\d,]+ \([\d.]+%% of growth [\d,]+\) .*: %s" % ("! " * material, ".*" if material else re.escape(
+                "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS)) + "$"),
             bare[1]), bare
     assert seen == {True, False}  # vacuity guard: both arms
     spent = ok(homes["fixture"], grammar.VIEWS[0]).splitlines()

@@ -208,3 +208,29 @@ def test_v_underlines_only_a_term_the_screen_marked(homes, args):
     for run in underlined:
         assert glossary.GLOSSARY.get(glossary.key_of(run), glossary.Term()).marked, run
         assert re.search(r"(?<![\w-])%ss?\%s" % (re.escape(run), glossary.MARKER), above), (run, above)
+
+
+def test_every_window_row_names_its_subagent_main_too(homes):
+    """Round 7: a window table glosses each row with whose window it is,
+    ``main`` too (blank read as unknown); the row's value stays the id."""
+    out = screen(homes["realistic"], CONTEXT, grammar.BY, schema.WINDOW_DIM)
+    table = out.split("\nby %s " % schema.WINDOW_DIM, 1)[1].split("\n= ", 1)[0].splitlines()[1:]
+    rows = [l for l in table if re.match(r"^[0-9a-f]{8} ", l)]
+    main = schema.residual_label(schema.SUBAGENT_DIM)
+    ends = {"main" if l.endswith("  " + main) else "subagent" if re.search(r"  \S+ [0-9a-f]{8}$", l) else l
+            for l in rows}
+    assert ends == {"main", "subagent"}, ends  # vacuity guard: both kinds, and no row unglossed
+
+
+def test_the_headline_shrink_row_names_the_base_its_shares_are_of(homes):
+    """Round 7: the headline's shares are of the average before shrink; the
+    shrink row says so, in the rows' own figures: their sum, each share of it."""
+    out = screen(homes["realistic"], CONTEXT)
+    block = [l for l in out.splitlines() if l.startswith("  ") and re.match(r"^  \S.*?  +-?[\d,]+  ", l)][:3]
+    assert [l.split()[0].rstrip(glossary.MARKER) for l in block] == [
+        schema.STARTING_CONTEXT, glossary.GROWTH.split()[0], schema.SHRINK], block  # vacuity guard
+    figure = lambda line: float(re.search(r"  (-?[\d,]+)  ", line).group(1).replace(",", ""))
+    base = figure(block[0]) + figure(block[1])
+    assert block[2].endswith(headline.SHARES % tables.num(base)), block[2]
+    for line in block[:2]:
+        assert re.search(r"  %s%%" % (tables.pct(figure(line) / base)[:-1].replace(".", r"\.")), line), line

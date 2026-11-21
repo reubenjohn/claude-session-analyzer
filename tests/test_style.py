@@ -177,3 +177,18 @@ def test_prose_never_wraps_between_a_number_and_its_noun():
     for lines in (style.wrap(text, 20, "", "  "), style.clauses(text, 20, "  ")):
         assert " ".join(l.strip() for l in lines) == text and all(len(l) <= 20 for l in lines), lines
         assert not any(re.search(r"\d$", a) and re.match(r"\s*[^\W\d]", b) for a, b in zip(lines, lines[1:])), lines
+
+
+def test_a_command_is_broken_only_when_no_line_holds_it_whole():
+    """Round 7: a suggested command pastes as printed. After its lead where
+    both fit; else whole on the next line; only one wider than a line on
+    its own breaks, with a shell continuation that still runs."""
+    lead, short = "  ! a lead: ", "%s context tool=Bash" % glossary.PROG
+    assert style.command_lines(lead, short) == [lead + short]
+    long = short + " " + " ".join("%s=x%d" % (schema.TOOL_DIM, i) for i in range(8))
+    assert len(lead + long) > style.WIDTH >= len("    " + long)  # vacuity guard: only the lead is too much
+    assert style.command_lines(lead, long) == [lead.rstrip(), "    " + long]
+    huge = long + " --root /" + "x" * style.WIDTH
+    lines = style.command_lines(lead, huge)
+    assert len(lines) > 2 and all(l.endswith(" \\") for l in lines[:-1])  # broken: no line holds it
+    assert " ".join(l.rstrip(" \\").strip() for l in lines).endswith(huge)

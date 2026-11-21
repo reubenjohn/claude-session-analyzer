@@ -47,7 +47,7 @@ def test_the_untraced_warning_is_the_views_own_share(homes):
     pin = "%s=Bash" % schema.TOOL_DIM
     pinned, whole = ok(home, CONTEXT, pin), ok(home, CONTEXT)
     warned = [l for l in pinned.splitlines() if l.lstrip().startswith("! ")]
-    assert warned and schema.AMBIGUOUS in warned[0], pinned  # vacuity guard: the trigger fires
+    assert warned and headline.UNTRACED in warned[0], pinned  # vacuity guard: the trigger fires
     row = re.search(r"^%s\*?\s.*$" % schema.AMBIGUOUS, pinned, re.M).group(0)
     assert _share(warned[0]) == _share(row)
     unpinned = [l for l in whole.splitlines() if l.lstrip().startswith("! ")]
