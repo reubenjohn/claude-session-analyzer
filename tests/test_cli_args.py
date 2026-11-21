@@ -153,7 +153,7 @@ def test_since_selects_files_by_mtime_and_zero_days_selects_none(tmp_path):
     root = fx.cli_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "--since", "0d")
     assert code == 0, err
-    assert "read: 0 files from the last 0d under " in fx.joined(out) and "\nin view: 0 windows*, 0 changes" in out
+    assert "read: 0 files from the last 0d under " in fx.joined(out) and "\nin view: 0 windows, 0 changes" in out  # no -v offered: no *
     code, out, err = fx.run_cli("context", "--root", str(root), "--since", "1d")
     assert code == 0, err
     assert "read: 4 files from the last 1d under " in fx.joined(out) and "\nin view: 3 windows*, " in out

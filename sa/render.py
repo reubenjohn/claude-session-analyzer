@@ -35,6 +35,11 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
     ``-v`` and its cost, or its block), then the checks, no blank between."""
     spec = schema.metric(view.metric)
     facts_by = grammar.FACTS[inv.view]
+    read = [style.tag(line, style.SCOPE, values=getattr(line, "values", ()))
+            for line in scope.population(view, sel, loaded, inv.since_text is None, forest, names)]
+    if not sel.n_windows:  # nothing to show, so nothing to check: the wider read, when there is one
+        wider = loaded.since_days is not None and inv._replace(since_text=grammar.ALL).command(by=by)
+        return read + ["", NOTHING] + (_command(tables.command_lines(NEXT, wider)) if wider else [])
     shown, body, catch_alls, ways = [], [], [], []
     if by == facts_by:
         pinned = [i for d, v in sel.where for i in (d,) + (grammar.IMPLIES.get(d, ()) if v is not None else ())]
@@ -79,8 +84,6 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
     # the glosses beside their commands align; one that goes under its command sets no column
     pad = max([len(c) for c, g in ways if len(c) + 2 + len(g) <= tables.WIDTH]
               + [len(inv.command(by=by, verbose=True))])
-    read = [style.tag(line, style.SCOPE, values=getattr(line, "values", ()))
-             for line in scope.population(view, sel, loaded, inv.since_text is None, forest, names)]
     above = (read + [""] + headline.headline(view, sel, forest, names) + next_step(view, sel, by, inv, names)
              + [""] + body)
     if view.reconciles:  # a trigger's command keeps the pins; none when the pins leave one cause
@@ -164,9 +167,17 @@ def next_step(view: View, sel: Selection, by: Optional[str], inv: grammar.Invoca
         if top is not None:
             add = [(dim, tables.value(dim, top.value, names))]
             break
-    lines = tables.command_lines(NEXT, inv.command(by=facts_by if by == facts_by or not add else None, add=add))
+    return _command(tables.command_lines(NEXT, inv.command(by=facts_by if by == facts_by or not add else None,
+                                                           add=add)))
+
+
+def _command(lines: List[str]) -> List[str]:
+    """The next step's lines, the command painted as one."""
     return [style.tag(line, style.NEXT, values=((line.find(glossary.PROG), len(line)),) if glossary.PROG in line else ())
             for line in lines]
+
+
+NOTHING = "nothing in view: no file read holds a call"
 
 
 def _total(view: View, sel: Selection) -> Optional[str]:

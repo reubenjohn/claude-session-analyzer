@@ -3,7 +3,7 @@ inherited nothing, by reason (D-MISSING-PARENT): its parent session was
 never read, or was read without the call it branched from. Either way its
 copy counts as its own, and the scope says which."""
 import fixtures as fx
-from sa import glossary, query, schema, scope
+from sa import checks, glossary, grammar, query, render, schema, scope
 
 
 def _fork(tmp_path, parent):
@@ -51,3 +51,20 @@ def test_the_population_line_counts_the_unpriced_compactions(tmp_path):
     code, out, err = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path / "plain")))
     assert code == 0, err
     assert "compaction" not in "\n".join(fx.sections(out)[0])  # none read: no line
+
+
+def test_nothing_in_view_says_so_with_no_check_and_the_wider_read_that_runs(tmp_path):
+    """Round 2: no call in what was read is said, not answered with a 0 and
+    a ✓ over nothing; the next step widens ``--since`` and runs; with every
+    file already read there is no wider read to offer."""
+    root = str(fx.cli_corpus(tmp_path))
+    for args in (("context",), ("spend",), ("context", "by", schema.TOOL_DIM), ("spend", "-v")):
+        code, out, err = fx.run_cli(*args, "--root", root, "--since", "0d")
+        assert code == 0 and render.NOTHING in out and checks.OK not in out, out
+        step = next(l for l in fx.joined(out).splitlines() if l.startswith(render.NEXT))[len(render.NEXT):].split()
+        assert step[step.index("--since") + 1] == grammar.ALL, out
+        code, wider, err = fx.run_cli(*step[len(glossary.PROG.split()):])
+        assert code == 0 and render.NOTHING not in wider and checks.OK in wider, wider  # vacuity guard
+    empty = str(fx.corpus(tmp_path / "empty", {"p/s.jsonl": [fx.user_text("u1")]}))
+    out = fx.run_cli("context", "--root", empty, "--since", grammar.ALL)[1]
+    assert render.NOTHING in out and render.NEXT not in out and checks.OK not in out, out
