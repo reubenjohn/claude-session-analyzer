@@ -10,7 +10,8 @@ A row stays within the line budget: the window's file and dimensions
 print once above its rows, the locator is ``:line`` in it (a physical
 line is unique in its file, so no uuid), and a row's dimensions print as
 the pins they are (UX_PRINCIPLES 1), each one the fact has but a pin's:
-one layout whatever is pinned, nothing a row has left unsaid."""
+one layout whatever is pinned, nothing a row has left unsaid, every
+window's header naming the same dimensions."""
 import posixpath
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -20,8 +21,8 @@ from .tables import OK_MARK, BAD_MARK, WIDTH, broken, command_lines, count, num,
 
 HELD = "calls held"  # the column of the calls that held a change
 DIMENSIONS = "dimensions"  # a row's own, as pins: every one but those pinned, so each pastes as printed
-# The window's own dimensions, named on its header when they vary; the
-# file names its project and session.
+# The window's own dimensions, named on every header but a filter's (its
+# pin, always); the file names its project and session.
 HEADER_DIMS = (schema.WINDOW_DIM, schema.STARTED_BY_DIM, schema.PEAK_DIM)
 SUBAGENT = schema.SUBAGENT_DIM  # named too, where the window has one: its file's name is no label
 ROW_DIMS = (schema.CAUSE_DIM, schema.REASON_DIM, schema.TOOL_DIM, schema.COMMAND_DIM)
@@ -32,11 +33,6 @@ def held(f: Fact) -> Optional[int]:
     for a change of no tokens, which no call's size counts."""
     delta = f.metrics.get(schema.CONTEXT_DELTA)
     return int(round(f.metrics[schema.CONTEXT_HELD] / delta)) if delta else None
-
-
-def _varying(facts: Sequence[Fact], dims: Sequence[str], pinned: Sequence[str]) -> List[str]:
-    """The window dimensions its header names: those that vary, unpinned."""
-    return [d for d in dims if d not in pinned and len({f.dims.get(d) for f in facts}) > 1]
 
 
 def leaves(facts: List[Fact], metric: str, calls: Optional[int], total: float,
@@ -62,9 +58,7 @@ def leaves(facts: List[Fact], metric: str, calls: Optional[int], total: float,
     for f in carried:
         by_window.setdefault(f.window, []).append(f)
     order = sorted(by_window, key=lambda k: -sum(abs(f.metrics[metric]) for f in by_window[k]))
-    heads = _varying(carried, HEADER_DIMS, pinned)
-    if schema.WINDOW_DIM not in heads:
-        heads.insert(0, schema.WINDOW_DIM)
+    heads = [d for d in HEADER_DIMS if d not in pinned or d == schema.WINDOW_DIM]  # the same on every window
     dims = [d for d in ROW_DIMS if d not in pinned] if spec.carrier == schema.INCREMENT else []
     names_ = [glossary.printed(metric)] + (["tokens", HELD] if per_call else []) + ["line"]
 
@@ -100,7 +94,8 @@ def leaves(facts: List[Fact], metric: str, calls: Optional[int], total: float,
         mine = mine[:len(mine) - len(cut)]
         dims_of = mine[0].dims
         tags = "  ".join(grammar.quote("%s=%s" % (d, schema.window_value(key) if d == schema.WINDOW_DIM else value(
-            d, dims_of[d], names))) for d in heads + [SUBAGENT] * (SUBAGENT not in pinned) if d in dims_of or d in heads)
+            d, dims_of[d], names))) for d in heads + [SUBAGENT] * (SUBAGENT not in pinned)
+            if d in dims_of or d == schema.WINDOW_DIM)
         path = posixpath.relpath(key.file, common or ".")
         lines += _window_head("./" + path if path.startswith("-") else path, tags)  # never read as a flag
         for f in mine:

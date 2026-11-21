@@ -221,5 +221,6 @@ def test_by_change_lists_leaves_with_their_dimensions_and_evidence(tmp_path):
     name = "proj-a/sess-0001/subagents/agent-fake1.jsonl"  # the header names the file; a file can hold
     window = "%s=%s" % (schema.WINDOW_DIM, fx.window_value(name))  # several windows, so it names the window
     assert fx.listed(out) == ["%s/%s" % (root, name)]  # the shared directory, once; each file under it, openable
-    assert "%s  %s\n" % (name.rsplit("/", 1)[1], window) in out or "\n  %s\n" % window in out
+    tags = "%s  %s=" % (window, schema.STARTED_BY_DIM)  # every window's header names the same dimensions
+    assert "%s  %s" % (name.rsplit("/", 1)[1], tags) in out or "\n  %s" % tags in out
     assert query.select(fx.load_facts(root)[1], [tuple(window.split("="))])  # vacuity guard

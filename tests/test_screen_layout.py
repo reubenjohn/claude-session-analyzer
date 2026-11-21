@@ -9,7 +9,7 @@ import re
 import pytest
 
 import fixtures as fx
-from sa import checks, glossary, grammar, headline, notes, query, schema, style, tables
+from sa import checks, glossary, grammar, headline, leaves, notes, query, schema, style, tables
 from test_screen_budgets import (CONTEXT, FOOTER, PROG, SCREENS, SPEND, at, homes, ok,  # noqa: F401
                                  parsed_tables)
 
@@ -151,3 +151,20 @@ def test_every_closing_row_says_the_same_words(homes):
                 assert beside or lines[i + 1] == "    %s = mean call size" % tables.OK_MARK, (args, line)
                 said, under = said + 1, under + (not beside)
     assert said and under  # vacuity guard: both layouts are met
+
+
+def test_every_window_header_of_the_facts_names_the_same_dimensions(homes):
+    """Round 2: ``by change`` / ``by call`` name each window's dimensions
+    on its header, the same ones on every header (a subagent's where it
+    has one), so a row never seems to lack what another shows."""
+    seen = 0
+    for corpus, args in SCREENS:
+        if grammar.FACTS.get(args[0]) not in args:
+            continue
+        home, words = at(homes, corpus, args)
+        heads = [line for line in ok(home, *words).splitlines() if re.search(r"(^|  )%s=" % schema.WINDOW_DIM, line)
+                 and not fx.LEAF.match(line) and not line.startswith(PROG)]
+        named = {tuple(d for d in re.findall(r"'?(\w+)=", h) if d != schema.SUBAGENT_DIM) for h in heads}
+        assert named <= {leaves.HEADER_DIMS}, (args, heads)  # each one, unpinned: none left out for not varying
+        seen += len(heads) > 1
+    assert seen  # vacuity guard: screens list several windows
