@@ -49,7 +49,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
         dims = by.split(",") if by else levers.open_dims(sel, view.tables, spec.carrier)
         above, repeats, printed = None, [], []
         causes = schema.CAUSE_DIM in dims  # its rows are every catch-all's parts: none repeat under them
-        closed = False  # the shrink row and the = average call print once a screen, in the first table
+        closed = legend = False  # the shrink row and the = average call print once a screen, in the first table
         for dim in dims:
             grouped = query.group(sel.facts, dim, view.metric, sel.calls)
             if dim in schema.ORDERED:  # bands read fullest first, not by mass
@@ -68,6 +68,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
             elif grouped.rows:
                 above, repeats = grouped, []
                 counts = window_counts(sel, dim, view.metric)
+                windowed = any(n == tables.AVG_CALL for n, _ in counts or ())
                 shown.append((grouped, counts))
                 if any(r.kind == query.RESIDUAL for r in grouped.rows):
                     catch_alls.append(dim)
@@ -78,8 +79,8 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                     glosses=notes.glosses(sel, grouped, names, total is not None),
                     pin=inv.command(add=[(dim, schema.residual_label(dim))]), causes=causes and dim != schema.CAUSE_DIM,
                     base_parts=notes.base_parts(sel, dim, view.metric), signed=not closed) + (
-                    [WHOLE_WINDOWS if sel.drill else WINDOW_ROWS] * any(n == tables.AVG_CALL for n, _ in counts or ())
-                    ) + [""]
+                    [WHOLE_WINDOWS if sel.drill else WINDOW_ROWS] * (windowed and not legend)) + [""]
+                legend = legend or windowed  # said once a screen, under the first window table
                 closed = closed or total is not None or any(r.kind == query.SIGNED for r in grouped.rows)
         ways = notes.also_by(sel, view, spec.carrier, printed, inv)
     # the glosses beside their commands align; one that goes under its command sets no column

@@ -8,7 +8,7 @@ it, a folded part's pin under them. Corpora and helpers are
 import re
 
 import fixtures as fx
-from sa import glossary, grammar, schema, tables
+from sa import glossary, grammar, render, schema, tables
 from test_screen_budgets import CONTEXT, SCREENS, at, ok, parsed_tables, runs, sections
 
 CAUSE = "%s %s  " % (grammar.BY, schema.CAUSE_DIM)
@@ -82,7 +82,8 @@ def _table(out, dim):
 
 def test_by_a_list_prints_each_table_in_order_as_by_alone_does(tmp_path):
     """``by DIM,DIM`` prints those tables one after another, in the order
-    given, each as ``by DIM`` alone prints it; a repeated ``by`` is the same
+    given, each as ``by DIM`` alone prints it (past the first, without the
+    shrink row, ``= average``, and the window legend: once a screen); a repeated ``by`` is the same
     list; the facts are no table, so never in a list."""
     root = str(fx.cli_corpus(tmp_path))
     dims = (schema.PEAK_DIM, schema.PROJECT_DIM)
@@ -93,7 +94,8 @@ def test_by_a_list_prints_each_table_in_order_as_by_alone_does(tmp_path):
     assert heads == list(dims)  # vacuity guard: both print, in order, and no other table
     for i, dim in enumerate(dims):  # past the first, without the rows a screen prints once
         alone = _table(fx.run_cli("context", "--root", root, grammar.BY, dim)[1], dim).splitlines()
-        once = [k for k, line in enumerate(alone) if line.startswith((schema.SHRINK + " ", tables.TOTAL_LABEL))]
+        once = [k for k, line in enumerate(alone) if line.startswith((schema.SHRINK + " ", tables.TOTAL_LABEL,
+                                                                     render.WINDOW_ROWS))]
         assert len(once) >= 2  # vacuity guard: the shrink row and the = average call, on their own
         gloss = [k + 1 for k in once if alone[k + 1:k + 2] and alone[k + 1].startswith(" ")]
         assert _table(out, dim).splitlines() == [line for k, line in enumerate(alone)

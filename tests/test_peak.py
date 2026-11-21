@@ -86,6 +86,9 @@ def test_every_window_table_with_an_avg_call_says_what_each_figure_is_over(tmp_p
             assert out.count(render.WINDOW_ROWS) == has, (view, dim, out)
             assert has is (view == "context"), (view, dim)  # vacuity guard: context's print it, spend's none
     assert render.WINDOW_ROWS not in fx.run_cli("context", "--root", str(root), "by", schema.CAUSE_DIM)[1]
+    both = fx.run_cli("context", "--root", str(root), "by", "%s,%s" % (PEAK, schema.STARTED_BY_DIM))[1]
+    assert len(re.findall(r"^by \w+ .*  %s  " % tables.AVG_CALL, both, re.M)) == 2  # vacuity guard: two tables
+    assert both.count(render.WINDOW_ROWS) == 1, both  # round 6: once a screen, under the first
 
 
 def _cells(line):
