@@ -137,7 +137,7 @@ by change (context), by call (spend): not a table but each change or call, with 
 
 --since Nd|all   files modified in the last N days, read whole (old lines too), or all (default 7d)
 --root DIR       the transcripts' directory (default ~/.claude/projects)
---color auto|always|never""" % {"p": PROG, "v": __version__, "w": ", ".join(d + " (main: the session itself)" * (d == schema.SUBAGENT_DIM)
+--color auto|always|never  (default auto: colour on a terminal)""" % {"p": PROG, "v": __version__, "w": ", ".join(d + " (main: the session itself)" * (d == schema.SUBAGENT_DIM)
                                                   for d in schema.WINDOW_DIMENSIONS), "i": ", ".join(
     d + COMMAND_FORM * (d == schema.COMMAND_DIM)
     for d in schema.KIND_DIMENSIONS[schema.INCREMENT] if d not in schema.WINDOW_DIMENSIONS)}

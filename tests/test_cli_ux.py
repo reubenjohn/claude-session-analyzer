@@ -169,6 +169,8 @@ def test_top_level_help_teaches_the_views_the_workflow_and_the_flags():
     assert glossary.MARKER not in verbose and "-v" in verbose  # no mark before the reader met one
     for flag in ("--since", "--root", "--color", "-v"):
         assert flag in out, flag
+    flags = [l for l in out.splitlines() if l.startswith("--")]
+    assert flags and all("(default " in l for l in flags), flags  # every flag line states its default
     for retired in grammar.RETIRED:
         assert retired not in out, retired
     assert len(out.splitlines()) <= 25  # UX_PRINCIPLES budget
