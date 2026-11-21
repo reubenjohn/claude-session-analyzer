@@ -234,3 +234,18 @@ def test_the_headline_shrink_row_names_the_base_its_shares_are_of(homes):
     assert block[2].endswith(headline.SHARES % tables.num(base)), block[2]
     for line in block[:2]:
         assert re.search(r"  %s%%" % (tables.pct(figure(line) / base)[:-1].replace(".", r"\.")), line), line
+
+
+def test_a_label_column_takes_the_width_that_costs_fewer_lines():
+    """Round 8: short labels whose glosses fit beside them keep them there,
+    the long total label then on its own line; where the total's width
+    costs no gloss its line, it keeps its row (the cause table's)."""
+    from sa import query
+    rows = [query.Row("%08x" % i, 100 - i, 1, query.REGULAR) for i in range(3)]
+    grouped = query.Table(schema.WINDOW_DIM, rows, sum(r.mass for r in rows))
+    room = tables.WIDTH - len(tables.TOTAL_LABEL) - 30  # beside the narrow labels, not beside the wide
+    for gloss, under in (("g" * room, True), ("g", False)):
+        lines = tables.table(grouped, schema.CONTEXT_HELD, None, total="ok", glosses={r.value: gloss for r in rows})
+        assert all(l.endswith(gloss) for l in lines[1:4]), lines  # each gloss beside its row
+        assert (tables.TOTAL_LABEL in [l.strip() for l in lines]) == under, lines
+        assert max(map(len, lines)) <= tables.WIDTH

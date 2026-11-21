@@ -39,9 +39,9 @@ that narrows it, run by run, to something you can fix:
 <!-- example: context | average context per call -->
 ```
 average context per call* 84,709 tokens, over 21 calls in 3 windows
-  starting_context*    84,333  99.5%  = session_start 84,000 + fork 333
-  growth after start      433   0.5%  largest: Bash 214, of which Bash:pytest 214
-  shrink*                 -57      -  the shares above: of 84,766, before shrink
+  starting_context*    84,333  99.5%  parts of avg: session_start 84,000 + fork 333
+  growth after start      433   0.5%  largest part: Bash 214, of which Bash:pytest 214
+  shrink*                 -57      -  shares' base 84,766 + this = the average
 → next: python3 -m sa context tool=Bash
 ```
 
@@ -66,7 +66,7 @@ by peak                     part of avg  windows  calls  avg call  share
 shrink                              -57        -      -         -       -
     the window got smaller; = 100% + this = the average
 = average context per call       84,709        3     21         -        ✓ = mean call size
-a row: whole windows; part of avg: all they held ÷ all calls, before shrink; avg call ÷ its calls
+a row: whole windows; part of avg: all they held ÷ all calls; avg call: their calls' mean size
 ```
 
 `--since 30d` or `--since all` widens the window (default 7d).

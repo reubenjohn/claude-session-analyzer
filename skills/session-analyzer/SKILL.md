@@ -86,7 +86,7 @@ not be traced); `-v` works them in this run's numbers:
   ! 135 (31.1% of growth 433) not traced to one source: python3 -m sa context cause=ambiguous
   each change's tokens × calls held         1,778,890
   ÷ calls in view                                  21
-  = average context per call                   84,709  ✓ = mean measured call size
+  = average context per call                   84,709  ✓ = mean call size
   tokens added 254,860 - tokens shrunk 300  = 254,560  ✓ = the windows' last sizes
   shrink row: -1,200 (the -300 tokens shrunk × calls held) ÷ 21 calls = -57
   18 calls after their window's first = 21 calls - 3 windows, counted (not tokens)

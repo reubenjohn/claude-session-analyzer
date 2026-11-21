@@ -177,6 +177,12 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
     width = max([len(label) for label in labels + [heading, TOTAL_LABEL * (total is not None)]
                  if len(label) <= room] or [room])
 
+    def cost(w: int) -> int:  # the lines a label column costs: glosses under their rows, the total's label
+        return sum(len(glosses.get(r.value, "")) + w + sum(x + 2 for x in widths) + 10 > WIDTH
+                   for r in shown if glosses and r.value in glosses) + (total is not None and len(TOTAL_LABEL) > w)
+    narrow = max([len(label) for label in labels + [heading] if len(label) <= room] or [room])
+    width = narrow if cost(narrow) < cost(width) else width  # the fewer lines: short labels keep their glosses
+
     def line(label: str, k: int, last: str) -> str:  # row ``k`` of every figure column
         text = "  ".join(["%-*s" % (width, label)] + ["%*s" % (w, c[k]) for w, c in zip(widths, cells)] + [last])
         return text.rstrip()
@@ -219,7 +225,9 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
                 (len(text) - len(note), len(text)),) * bool(note)))  # a catch-all's label is a value: no *
         lines += below
     if total is not None:  # its verdict under it where a long label leaves no room beside: the same words
-        text = line(TOTAL_LABEL, -1, "      " + total)
+        head = [style.tag(TOTAL_LABEL, style.TOTAL)] * (len(TOTAL_LABEL) > width)  # wider: on its own line
+        lines += head
+        text = line("" if head else TOTAL_LABEL, -1, "      " + total)
         lines += [style.tag(text, style.TOTAL)] if len(text) <= WIDTH else [
             style.tag(line(TOTAL_LABEL, -1, ""), style.TOTAL), style.tag("    " + total, style.TOTAL)]
     if grouped.dim == schema.PROJECT_DIM and any(label.startswith("~") for label in labels):
