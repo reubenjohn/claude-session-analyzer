@@ -121,3 +121,17 @@ def test_filters_echo_and_refuse_in_the_order_typed(home):
         assert code == 2 and not out, err
         assert "no change has %s with the filters before it" % order[1] in err or (
             "no change with %s has a %s" % (order[0], order[1].split("=")[0]) in err), err
+
+
+@pytest.mark.parametrize("args", [(), ("context",), ("spend", "by", grammar.FACTS["spend"]),
+                                  ("context", "-v")])
+def test_a_reader_that_closes_early_ends_the_screen_quietly(home, args):
+    """``| head`` closing the pipe before the screen prints: no traceback,
+    the exit status the screen would have had."""
+    done = subprocess.Popen([sys.executable, "-m", "sa"] + list(args), cwd=str(fx.REPO),
+                            env=dict(os.environ, HOME=str(home)), stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, universal_newlines=True)
+    done.stdout.close()  # before the corpus is read: every write meets a closed pipe
+    err = done.stderr.read()
+    assert done.wait() == run(home, *args)[0] == 0 and not err, err
+    assert run(home, *args)[1]  # vacuity guard: the screen prints when read

@@ -104,8 +104,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     except UsageError as error:
         return refusal.refuse(None, error)
     if args.view is None:
-        print(glossary.HELP)
-        return 0
+        return emit([glossary.HELP], str, 0)
     root = Path(args.root) if args.root else corpus.default_root()
     if not root.is_dir():  # the default root, the nearest, where it is one
         near = "e.g. " + grammar.run(args.view) if corpus.default_root().is_dir() else "by default ~/.claude/projects"
@@ -156,8 +155,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         return refusal.refuse(args.view, error)
     _erase(progress)
     paint = style.Painter(tools(view, sel), style.depth()).paint if _colour(args.color) else str
+    return emit(lines, paint, 0 if not view.reconciles or sel.reconciliation.holds else 1)
+
+
+def emit(lines: List[str], paint, code: int) -> int:
+    """Print a screen and flush it here, so a pager or ``head`` that closed
+    early ends it quietly, as a shell tool does: no traceback, at exit
+    either (stdout then points at the null device)."""
     try:
         print("\n".join(paint(line) for line in lines))
-    except BrokenPipeError:  # a pager or head closed early: quiet, as a shell tool is
+        sys.stdout.flush()
+    except BrokenPipeError:
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
-    return 0 if not view.reconciles or sel.reconciliation.holds else 1
+    return code
