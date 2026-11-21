@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 import fixtures as fx
-from sa import checks, corpus, glossary, grammar, query, render, schema, scope
+from sa import checks, corpus, glossary, grammar, query, render, schema, scope, tables
 
 
 def _fork(tmp_path, parent):
@@ -75,3 +75,22 @@ def test_nothing_in_view_says_so_with_no_check_and_the_wider_read_that_runs(tmp_
     empty = str(fx.corpus(tmp_path / "empty", {"p/s.jsonl": [fx.user_text("u1")]}))
     out = fx.run_cli("context", "--root", empty, "--since", grammar.ALL)[1]
     assert render.NOTHING in out and render.NEXT not in out and checks.OK not in out, out
+
+
+def test_the_read_line_wraps_by_one_rule_and_never_breaks_the_root(tmp_path):
+    """The root shares the read's line where it fits, else takes its own,
+    whole even past 100 columns (a broken path neither opens nor pastes:
+    D-WHOLE-PATH); what was set aside follows it where it fits, else goes
+    on the next line."""
+    for name in ("p", "a-root-" + "x" * 110):
+        root = fx.cli_corpus(tmp_path / name)
+        out = fx.run_cli("context", "--root", str(root))[1]
+        lines = out.split("\n\nin view")[0].split("\nin view")[0].splitlines()
+        head = "read: 4 files from the last 7d (default) under "
+        at = next(i for i, l in enumerate(lines) if str(root) in l)
+        assert lines[at].endswith(str(root)) or lines[at].startswith(head + str(root)) or lines[
+            at].startswith("  " + str(root)), lines
+        assert (at == 0) == (len(head + str(root)) <= tables.WIDTH), lines
+        assert lines[at].endswith("; 1 with no call") == (len(lines[at]) <= tables.WIDTH and len(lines) == at + 1)
+        assert all(len(l) <= tables.WIDTH for i, l in enumerate(lines) if i != at), lines
+    assert len(str(root)) > tables.WIDTH  # vacuity guard: a root no line holds

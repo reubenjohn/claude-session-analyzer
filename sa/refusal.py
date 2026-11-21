@@ -39,7 +39,8 @@ def fit(line: str, hint: str) -> List[str]:
     nothing follows a command on its line, so the line's end pastes. A
     clause wider than its line wraps between words, a word (or a quoted
     one) never broken:
-    one wider than a line (a long path or value typed) prints whole."""
+    one wider than a line (a long path or value typed) prints whole
+    (D-WHOLE-PATH)."""
     first, *rest = line.split("; ")
     lines = ["", ""]
     for word in WORD.findall(first):  # a quoted word is one: a value with a space stays on one line

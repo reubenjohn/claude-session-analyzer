@@ -313,6 +313,16 @@ whole windows; facts' headers name the same dimensions; a call row
 carries its priced tokens. The glossary holds only what prints (a test);
 `View.notes` folds into spend's entry. `growth` reads `growth after start`.
 
+**Round 3 (same review, 2026-11-21; display and parsing only, no figure
+moved).** One leniency rule (`grammar.match`): a value is its printed
+form, with or without its `*`, or the one form equal to it case aside; a
+prefix is refused with the nearest. Filters no fact carries together exit
+2 on both views, a declared value no fact carries too (amends round 2's
+measured zero; AGENTS already said so), checked in the order typed.
+**D-WHOLE-PATH** (budget, owner-authorized 2026-11-20): a path, or a word
+the user typed, wider than a line prints whole on a line of its own, the
+one line past 100 columns; broken, it neither opens nor pastes.
+
 ## Filed, not built (re-checked 2026-11-16)
 
 - Project names print encoded (`~-work-proj3`), not as paths.

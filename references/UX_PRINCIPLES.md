@@ -43,7 +43,7 @@ raises one: new text is paid for by removing text.
 | `-h` | 25 lines |
 | one term's explanation | 6 lines |
 | an error | 2 lines |
-| any line | 100 columns |
+| any line | 100 columns; a path or typed word wider prints whole on its own (D-WHOLE-PATH) |
 | time to first screen | a warm read (files unchanged since the last run) within 0.6x a cold one (D-READ-CACHE) |
 
 Also measured, never grown without a ruling: lines repeated on every run,

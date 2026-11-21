@@ -24,7 +24,9 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
     """The scope, first: the read, one line (the files ``--since`` kept, its
     window and the root; then what it skipped or set aside, corpus-wide,
     and the files with no call, so no window; a long root on its own line,
-    those on the next), and what the window pins kept: the windows and the
+    whole even past the line's budget (D-WHOLE-PATH), so it opens as
+    printed; what was set aside after it where it fits, else on the next),
+    and what the window pins kept: the windows and the
     facts of the view's carrier; under a drill, every pin, and the changes
     they keep in the windows that hold them, of the whole windows whose
     calls the average is over. Under them, when there are any, the
@@ -45,12 +47,12 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
                                 (loaded.duplicate_records, count(loaded.duplicate_records, "duplicate") + " counted once"),
                                 (callless, "%s with no call" % num(callless))) if n]
     root = paths.tilde(loaded.root)  # a value: a directory named like a term is not the term
-    tail = root + ("; " + ", ".join(cut) if cut else "")  # what the read skipped, said when there is any
-    if len(head + tail) > tables.WIDTH:  # a long root on its own line, whole, so it opens as printed
-        read = [head.rstrip()] + [style.tag(part, "", values=((2, 2 + len(root)),))
-                                  for part in tables.broken("  " + root)] + ["  " + ", ".join(cut)] * bool(cut)
-    else:
-        read = [style.tag(head + tail, "", values=((len(head), len(head) + len(root)),))]
+    lead = head if len(head + root) <= tables.WIDTH else "  "  # a long root on its own line
+    read = [head.rstrip()] * (lead != head) + [style.tag(lead + root, "", values=((len(lead), len(lead + root)),))]
+    if cut:  # what the read skipped, said when there is any: after the root where it fits, else under it
+        said = ", ".join(cut)
+        read[-1:] = [style.retag(read[-1], read[-1] + "; " + said)] if len(read[-1] + "; " + said) <= tables.WIDTH \
+            else [read[-1], "  " + said]
     orphaned = [" " * (len(KEPT) + 2) + "%s whose %s: %s" % (count(n, schema.FORK), why[n > 1], ORPHAN[n > 1])
                 for n, why in zip(query.orphan_forks(sel.window_facts, forest), ORPHANED) if n]
     if sel.drill:  # every pin named, and what they keep: the changes, in the windows that hold them
