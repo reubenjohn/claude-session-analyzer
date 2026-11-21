@@ -113,7 +113,7 @@ def test_a_check_line_says_one_population(homes):
     average is over, under a filter too, with no ``in view`` of its own."""
     pinned = ok(homes["realistic"], CONTEXT, "%s=Bash" % schema.TOOL_DIM)
     tick = next(l for l in pinned.splitlines() if l.startswith(checks.OK))
-    windows = re.search(r"over [\d,]+ calls in ([\d,]+) windows", fx.headline(pinned)).group(1)
+    windows = re.search(r"over (?:all )?[\d,]+ calls in (?:the )?([\d,]+) windows", fx.headline(pinned)).group(1)
     assert "in view" not in tick and tick.startswith("%s over %s windows: " % (checks.OK, windows))
 
 

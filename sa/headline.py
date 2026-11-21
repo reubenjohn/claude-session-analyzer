@@ -99,14 +99,15 @@ def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Option
     when those pins kept fewer than the ``read`` calls, ``C of R calls``:
     a part can rise as its population shrinks, and the screen says so. Under a drill pin the figure is a part of that average, never
     called the average: ``Bash:cat: 214 of the 84,709-token average call,
-    over 21 calls in 3 windows`` (D-PER-CALL); the in-view line counts
-    its changes (``scope.population``)."""
-    calls = (FILTERED % (num(sel.calls or 0), count(read, "call")) if read and read > (sel.calls or 0)
-             else count(sel.calls, "call"))
+    over all 21 calls in the 3 windows`` (D-PER-CALL): every window in
+    view, not only those holding a pinned change (``scope.population``)."""
+    filtered = bool(read and read > (sel.calls or 0))
+    calls = FILTERED % (num(sel.calls or 0), count(read, "call")) if filtered else count(sel.calls, "call")
     if sel.drill:
         mean = query.mean(sel.window_facts, schema.CONTEXT_TOKENS)[0]
         line = "%s: %s of the %s-token average call, over %s in %s" % (", ".join(drill_labels(sel, names)),
-            num(sel.total), num(mean), calls, count(sel.n_windows, "window"))
+            num(sel.total), num(mean), "all " * (not filtered) + calls,
+            "the " * (not filtered and sel.n_windows > 1) + count(sel.n_windows, "window"))
         grown = untraced(sel)[1] if (schema.CAUSE_DIM, schema.AMBIGUOUS) in sel.drill else 0
         if num(grown) != "0":  # the ambiguous pin's share of growth; none of a base that prints 0
             line += "\n  = %s (%s): growth %s" % (OF_GROWTH % pct(sel.total / grown),

@@ -23,7 +23,7 @@ def test_shrink_is_selectable_and_its_leaves_are_listed(tmp_path):
     head = next(l for l in out.splitlines() if l.lstrip().startswith(fx.printed(CONTEXT.metric)))
     assert CAUSE not in head  # a pin prints no column
     assert CAUSE in fx.run_cli("context", "--root", str(root), "by", "change")[1]  # vacuity guard
-    assert re.match(r"^%s\*?: -57 of the 84,709-token average call, over 21 calls in 3 windows$" % schema.SHRINK,
+    assert re.match(r"^%s\*?: -57 of the 84,709-token average call, over all 21 calls in the 3 windows$" % schema.SHRINK,
                     fx.headline(out))
     assert re.search(r"\nin view where %s=%s: 3 changes\*? in 3 windows\*?\n" % (CAUSE, schema.SHRINK), out)
 
@@ -44,7 +44,7 @@ def test_a_drill_prints_the_whole_window_checks_with_their_mass(tmp_path):
     root = fx.cli_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=%s" % (CAUSE, schema.TOOL_RESULT))
     assert code == 0, err
-    assert fx.headline(out) == ("%s: 214 of the 84,709-token average call, over 21 calls in 3 windows"
+    assert fx.headline(out) == ("%s: 214 of the 84,709-token average call, over all 21 calls in the 3 windows"
                                 % schema.TOOL_RESULT)
     assert fx.checks(out).startswith("%s over 3 windows: " % checks.OK)  # whole windows, as by default
     worked = fx.worked(fx.run_cli("context", "--root", str(root), "%s=%s" % (CAUSE, schema.TOOL_RESULT), "-v")[1])
@@ -78,7 +78,7 @@ def test_a_drill_headline_counts_the_windows_its_facts_come_from(tmp_path):
     code, out, err = fx.run_cli("context", "--root", str(root),
                                 "%s=%s" % (CAUSE, schema.USER_TEXT))
     assert code == 0, err
-    assert fx.headline(out).endswith(", over 9 calls in 2 windows")
+    assert fx.headline(out).endswith(", over all 9 calls in the 2 windows")
     assert "\nin view where %s=%s: 1 change in 1 of 2 windows*\n" % (CAUSE, schema.USER_TEXT) in out
     assert "%s over 2 windows: " % checks.OK in out
     code, out, err = fx.run_cli("context", "--root", str(root),
@@ -102,7 +102,7 @@ def test_a_drill_reports_the_average_over_the_whole_windows_it_names(tmp_path):
     # D-PER-CALL: the drilled changes, each times the calls that held it, over every call in view
     held = sum(f.metrics[fx.HELD] for f in query.select(facts, drill))
     assert 0 < held / calls < mean
-    assert fx.headline(out) == "%s: %s of the %s-token average call, over %d calls in 3 windows" % (
+    assert fx.headline(out) == "%s: %s of the %s-token average call, over all %d calls in the 3 windows" % (
         drill[0][1], tables.num(held / calls), tables.num(mean), calls)
     assert "\nin view where %s=%s: 3 changes* in 3 windows*\n" % drill[0] in out
 
@@ -179,7 +179,7 @@ def test_the_in_view_line_names_every_pin_and_counts_what_they_keep(tmp_path):
     filtered = headline.FILTERED % (14, "21 calls")
     assert fx.headline(out).endswith(", over %s in 2 windows" % filtered)
     assert ", over %s in 2 windows;" % filtered in fx.headline(unpinned)
-    assert ", over 21 calls in " in fx.headline(fx.run_cli("context", "--root", str(root), drill)[1])  # all read
+    assert ", over all 21 calls in " in fx.headline(fx.run_cli("context", "--root", str(root), drill)[1])  # all read
     prose = [fx.headline(o).split("! ")[0] for o in (out, unpinned)]  # a trigger's command keeps the pins
     assert all(window not in p for p in prose)  # named once: in view
     assert fx.headline(unpinned) != prose[1] and window in fx.headline(unpinned)  # vacuity guard: the trigger

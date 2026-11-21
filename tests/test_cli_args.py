@@ -166,7 +166,7 @@ def test_since_excludes_a_parent_before_dedup_so_its_continuation_owns_the_repla
     root = fx.corpus(tmp_path, {"proj-a/sess-0001.jsonl": original, "proj-a/sess-0002.jsonl": continuation})
     args = ("context", "--root", str(root), "--since", "1d", "%s=%s" % (CAUSE, schema.STARTING_CONTEXT),
             "by", "change")
-    headline, kept = ", over %s in %s", "in view where %s=%s: %%s in %%s" % (CAUSE, schema.STARTING_CONTEXT)
+    headline, kept = ", over all %s in %s", "in view where %s=%s: %%s in %%s" % (CAUSE, schema.STARTING_CONTEXT)
     first, second = "sess-0001.jsonl", "sess-0002.jsonl"  # under the directory they share, named once
 
     def heads(out):  # each starting context's raw tokens (the leaves' second column) under its file
@@ -182,7 +182,7 @@ def test_since_excludes_a_parent_before_dedup_so_its_continuation_owns_the_repla
     # 200: the continuation's head less what it inherited (1,300, in its inherited change)
     assert heads(out) == [(200, second), (1000, first)]
     assert "%s=%s" % (schema.STARTED_BY_DIM, schema.REPLAYED) in out  # the continuation's window header
-    assert headline % ("10 calls", "2 windows") in fx.headline(out) and kept % ("2 changes", "2 windows") in out.replace("*", "")
+    assert headline % ("10 calls", "the 2 windows") in fx.headline(out) and kept % ("2 changes", "2 windows") in out.replace("*", "")
     assert sorted(fx.listed(out)) == ["%s/proj-a/%s" % (root, f) for f in (first, second)]
     assert "read: 2 files from the last 1d under " in fx.joined(out) and "; 5 duplicates counted once\n" in fx.joined(out)
     stale = time.time() - 2 * corpus.DAY
