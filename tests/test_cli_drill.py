@@ -154,7 +154,7 @@ def test_a_long_label_prints_whole_so_it_pins_as_printed(tmp_path):
     code, out, err = fx.run_cli("context", "--root", str(root),
                                 "%s=%s" % (schema.PROJECT_DIM, project))
     assert code == 0, err
-    assert "\nin view where %s=%s: 2 windows*, " % (schema.PROJECT_DIM, project) in out
+    assert re.search(r"\nin view where %s=%s:\s+2 windows\*, " % (schema.PROJECT_DIM, project), out)  # whole
 
 
 def test_the_in_view_line_names_every_pin_and_counts_what_they_keep(tmp_path):

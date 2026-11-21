@@ -6,7 +6,9 @@ aims it. The default screen prints ``-v`` as a command that pastes and
 runs, with what it would add and what it costs in lines; ``-v`` prints that
 block in the pointer's place. The table pointer beside it is the same
 kind of line: the ``by DIM`` command for a table the screen left out.
-``glossary.GLOSSARY`` is the one source of every definition."""
+A composite row's parts, always beside it, are this module's too
+(``parts``, ``base_parts``). ``glossary.GLOSSARY`` is the one source of
+every definition."""
 import re
 import textwrap
 from typing import Dict, List, Sequence, Tuple
@@ -174,3 +176,42 @@ def also_by(sel: query.Selection, view, carrier: str, printed: List[str],
     if not rest:
         return []
     return [(inv.command(by=rest[0]), ALSO + ", ".join(rest[1:]) if rest[1:] else "")]
+
+
+TRACED = "%s traced to one %s"  # an ambiguous part of a table that names it a value: every candidate shared one
+
+
+def base_parts(sel: query.Selection, dim: str, metric: str) -> List[Tuple[str, float]]:
+    """The ``= 100%`` row's parts by cause, wherever it would read as one
+    cause's figure and is not: in a table of a dimension only some causes
+    carry (``tool``, ``command``), when its base holds more than one cause,
+    or less of one than the cause table's row (by tool holds the ambiguous
+    traced to one tool, D-AMBIGUOUS-TOOL: tool_result 49,798 there, 60,664
+    here). None when it is every cause's, as a window dimension's is, or
+    exactly one cause's row (by reason: the ambiguous)."""
+    carrier = schema.metric(metric).carrier
+    if (dim == schema.CAUSE_DIM or dim in schema.WINDOW_DIMENSIONS
+            or schema.CAUSE_DIM not in schema.KIND_DIMENSIONS[carrier]):
+        return []
+    rows = lambda facts: {r.value: r.mass for r in query.group(facts, schema.CAUSE_DIM, metric, sel.calls).rows
+                          if r.kind == query.REGULAR}
+    whole = rows(sel.facts)
+    parts = rows([f for f in sel.facts if f.dims.get(dim) is not None])
+    if len(parts) < 2 and all(abs(m - whole.get(c, 0)) < 0.5 for c, m in parts.items()):
+        return []
+    return [(TRACED % (c, dim) if c == schema.AMBIGUOUS else c, m)
+            for c, m in sorted(parts.items(), key=lambda p: -p[1])]
+
+
+def parts(sel: query.Selection, dim: str, metric: str) -> List[Tuple[str, float]]:
+    """The catch-all row's parts, largest first: its facts by cause (a
+    call, which has none, by what started its window)."""
+    carrier = schema.metric(metric).carrier
+    if dim not in schema.KIND_DIMENSIONS[carrier]:
+        return []
+    by = schema.CAUSE_DIM if schema.CAUSE_DIM in schema.KIND_DIMENSIONS[carrier] else schema.STARTED_BY_DIM
+    lacking = query.select(sel.facts, [(dim, None)])
+    if not lacking or by == dim:
+        return []
+    return [(r.value, r.mass) for r in query.group(lacking, by, metric, sel.calls).rows
+            if r.kind == query.REGULAR]

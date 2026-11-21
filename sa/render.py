@@ -69,10 +69,10 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                 body += tables.table(
                     grouped, view.metric, None if by else LIMIT,
                     total=_total(view, sel) if dim == schema.CAUSE_DIM or by else None, names=names,
-                    counts=counts, more=inv.command(by=dim), parts=_parts(sel, dim, view.metric),
+                    counts=counts, more=inv.command(by=dim), parts=notes.parts(sel, dim, view.metric),
                     glosses=GLOSSES if dim == schema.CAUSE_DIM else None,
                     pin=inv.command(add=[(dim, schema.residual_label(dim))]),
-                    base_parts=base_parts(sel, dim, view.metric)) + (
+                    base_parts=notes.base_parts(sel, dim, view.metric)) + (
                     [WHOLE_WINDOWS] if counts and sel.drill else []) + [""]
         ways = notes.also_by(sel, view, spec.carrier, printed, inv)
     # the glosses beside their commands align; one that goes under its command sets no column
@@ -104,45 +104,6 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
 
 # A cause's gloss beside its row, where the line has room: never a synonym (UX_PRINCIPLES 2).
 GLOSSES = {c: glossary.GLOSSARY[c].gloss for c in schema.CAUSES if glossary.GLOSSARY[c].gloss}
-
-
-TRACED = "%s traced to one %s"  # an ambiguous part of a table that names it a value: every candidate shared one
-
-
-def base_parts(sel: Selection, dim: str, metric: str) -> List[Tuple[str, float]]:
-    """The ``= 100%`` row's parts by cause, wherever it would read as one
-    cause's figure and is not: in a table of a dimension only some causes
-    carry (``tool``, ``command``), when its base holds more than one cause,
-    or less of one than the cause table's row (by tool holds the ambiguous
-    traced to one tool, D-AMBIGUOUS-TOOL: tool_result 49,798 there, 60,664
-    here). None when it is every cause's, as a window dimension's is, or
-    exactly one cause's row (by reason: the ambiguous)."""
-    carrier = schema.metric(metric).carrier
-    if (dim == schema.CAUSE_DIM or dim in schema.WINDOW_DIMENSIONS
-            or schema.CAUSE_DIM not in schema.KIND_DIMENSIONS[carrier]):
-        return []
-    rows = lambda facts: {r.value: r.mass for r in query.group(facts, schema.CAUSE_DIM, metric, sel.calls).rows
-                          if r.kind == query.REGULAR}
-    whole = rows(sel.facts)
-    parts = rows([f for f in sel.facts if f.dims.get(dim) is not None])
-    if len(parts) < 2 and all(abs(m - whole.get(c, 0)) < 0.5 for c, m in parts.items()):
-        return []
-    return [(TRACED % (c, dim) if c == schema.AMBIGUOUS else c, m)
-            for c, m in sorted(parts.items(), key=lambda p: -p[1])]
-
-
-def _parts(sel: Selection, dim: str, metric: str) -> List[Tuple[str, float]]:
-    """The catch-all row's parts, largest first: its facts by cause (a
-    call, which has none, by what started its window)."""
-    carrier = schema.metric(metric).carrier
-    if dim not in schema.KIND_DIMENSIONS[carrier]:
-        return []
-    by = schema.CAUSE_DIM if schema.CAUSE_DIM in schema.KIND_DIMENSIONS[carrier] else schema.STARTED_BY_DIM
-    lacking = query.select(sel.facts, [(dim, None)])
-    if not lacking or by == dim:
-        return []
-    return [(r.value, r.mass) for r in query.group(lacking, by, metric, sel.calls).rows
-            if r.kind == query.REGULAR]
 
 
 def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Counts]:
