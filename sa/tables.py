@@ -5,8 +5,8 @@ A table (UX_PRINCIPLES 2, 3) reads top to bottom as its arithmetic: the
 regular rows, the rest folded into ``+N more`` with the command that
 prints them all, the ``= 100%`` row its shares are of, then the rows in
 no share (the catch-all, labelled by what its facts lack and showing its
-parts; the signed shrink), and for the cause table the ``= average call``
-they all add up to. Every label prints whole: it pins its row as printed.
+parts, unless the cause table on screen shows them; the signed shrink),
+and the ``= average call`` they all add up to: those two once a screen. Every label prints whole: it pins its row as printed.
 
 A line is a ``str``; one that styles is a ``style.Line`` naming its role,
 which ``style`` paints only when the CLI asks for it, so every test
@@ -132,21 +132,26 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
           names: Optional[Dict[str, str]] = None, counts: Optional[Counts] = None,
           more: str = "", parts: Sequence[Tuple[str, float]] = (),
           glosses: Optional[Dict[str, str]] = None, pin: str = "",
-          base_parts: Sequence[Tuple[str, float]] = ()) -> List[str]:
+          base_parts: Sequence[Tuple[str, float]] = (), signed: bool = True,
+          causes: bool = False) -> List[str]:
     """The top ``limit`` regular rows (every one when None, in the cause
     table, or when one would fold: a fold of one costs its row's line), the
     rest as ``+N more`` ending with ``more``, the command that prints them
     all; the ``= 100%`` row, the base every share is of, with its
     ``base_parts`` (``notes.base_parts``) if any; then the catch-all row
     (``schema.residual_label``), its ``parts`` under it (one alone too: it
-    says what the row is), and the signed shrink row, in no share. ``total``
+    says what the row is), and the signed shrink row, in no share, unless
+    ``signed`` is False (a table above printed it: once a screen). ``total``
     closes the table with every row's sum and that text. The mass column
     is named for the metric as printed, the count column for the carrier
     kind it counts, or ``counts`` names the count columns and counts each
     value (``-`` on a signed row, a mean's never summed). ``glosses`` print
     beside a row where the line has room (a signed row's under it). ``pin``,
     the command that pins the catch-all row, prints under its parts when
-    they fold: that screen lists each one (UX_PRINCIPLES 2, 3). A catch-all
+    they fold: that screen lists each one (UX_PRINCIPLES 2, 3). Where
+    ``causes`` (the cause table is on screen: its rows are the parts), the
+    row is one line: beside it its one part, which says what it is, or
+    else its pin. A catch-all
     that is a population (``main``) is in the base: above it, with its
     share. A label too long for the figures to fit beside it prints whole
     on its own line, its figures under it."""
@@ -161,7 +166,8 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
     values = len(shown) - bool(hidden)  # rows of one value each; the rest print italic
     within = [r for r in grouped.rows if r.kind != query.REGULAR and grouped.in_base(r)]  # main: above its base
     base = [query.Row(BASE_LABEL, grouped.base, sum(r.count for r in regular + within), BASE_LABEL)] if regular else []
-    shown += within + base + [r for r in grouped.rows if r.kind != query.REGULAR and r not in within]
+    shown += within + base + [r for r in grouped.rows if r.kind != query.REGULAR and r not in within
+                              and (signed or r.kind != query.SIGNED)]
     labels = [_label(r, grouped.dim, names) if i < values or r.kind not in (query.REGULAR, BASE_LABEL)
               else r.value for i, r in enumerate(shown)]
     columns = counts or [(schema.PLURAL[schema.metric(metric).carrier], None)]
@@ -208,7 +214,9 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
             label = ""
         text = line(label, i + 1, "%6s" % (pct(share) if r.kind != BASE_LABEL else ""))
         note, below = "", []
-        if r.kind == query.RESIDUAL:  # its parts under it, one layout for every catch-all
+        if r.kind == query.RESIDUAL and causes:  # one line: the cause table above holds its parts
+            note = parts_text(parts) if len(parts) == 1 else pin
+        elif r.kind == query.RESIDUAL:  # its parts under it, one layout for every catch-all
             below = under(parts_text(parts, whole=r.mass), False) if parts else []  # one part too: what it is
             if pin and FOLDED.search(parts_text(parts)):
                 below += under(EVERY_PART + pin, True)
@@ -222,11 +230,11 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
         spans = ((mass, mass + widths[0]), (at, at + 6))
         if note and len(text) + 2 + len(note) > WIDTH:  # a long note: its own line, under its row
             lines.append(style.tag(text, role, share, spans))
-            lines += under(note, i == values)
+            lines += under(note, i == values or glossary.PROG in note)
         else:
             text = text + "  " + note if note else text
-            lines.append(style.tag(text, role, share, spans, ((0, width),) if free or r.kind == query.RESIDUAL else (
-                (len(text) - len(note), len(text)),) if note else ()))  # a catch-all's label is a value: no *
+            lines.append(style.tag(text, role, share, spans, ((0, width),) * (free or r.kind == query.RESIDUAL) + (
+                (len(text) - len(note), len(text)),) * bool(note)))  # a catch-all's label is a value: no *
         lines += below
     if total is not None:  # its verdict under it where a long label leaves no room beside: the same words
         text = line(TOTAL_LABEL, -1, "      " + total)

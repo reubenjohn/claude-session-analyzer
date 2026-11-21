@@ -1,8 +1,7 @@
 """The screens on ``corpora.realistic``, a real week's shape (UX_PRINCIPLES):
 what a default screen leaves out is named (2), the front door takes the
 global flags (1), one identity style for sessions (1), and a fact list
-says what it cut and how to see it (3), a folded catch-all names its pin
-(2, 3), and a mistake keeps only what reads right (1). Corpora and helpers
+says what it cut and how to see it (3), and a mistake keeps only what reads right (1). Corpora and helpers
 are ``test_screen_budgets``'s."""
 import re
 import shlex
@@ -116,23 +115,6 @@ def test_a_pin_typed_twice_is_one_pin(homes):
     """J2: every pin holds, so the same pin twice is one pin, echoed once."""
     pin = "%s=Bash" % schema.TOOL_DIM
     assert ok(homes["realistic"], CONTEXT, pin, pin) == ok(homes["realistic"], CONTEXT, pin)
-
-
-def test_a_catch_all_whose_parts_fold_names_the_pin_that_lists_them(homes):
-    """D-FOLDED-PARTS-POINTER: under a catch-all row whose parts fold into
-    ``+N more``, the command pinning that row; its screen's cause table
-    lists every part. (A row that shows every part names none: test_render.)"""
-    home = homes["realistic"]
-    lines = ok(home, CONTEXT).splitlines()
-    folded = [i for i, l in enumerate(lines) if re.search(r" \d+ more [\d,]+$", l) and " = " in l]
-    assert folded, lines  # vacuity guard: the realistic default folds a catch-all's parts
-    for i in folded:
-        row = lines[i - 1] if lines[i].startswith("    = ") else lines[i]  # parts on the row, or under it
-        dim = next(d for d in schema.DIMENSIONS if row.startswith(schema.residual_label(d) + " "))
-        command = lines[i + 1].strip()[len(tables.EVERY_PART):]
-        assert command == grammar.run(CONTEXT, "%s=%s" % (dim, schema.residual_label(dim))), (lines[i], command)
-        causes = dict(parsed_tables(runs(home, command)[1]))[schema.CAUSE_DIM]
-        assert len(causes) >= int(re.search(r" (\d+) more ", lines[i]).group(1)) + 1, causes
 
 
 def test_a_mistake_keeps_only_the_words_that_read_right(homes):

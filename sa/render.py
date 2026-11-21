@@ -48,6 +48,8 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
     else:
         dims = by.split(",") if by else headline.open_dims(sel, view.tables, spec.carrier)
         above, repeats, printed = None, [], []
+        causes = schema.CAUSE_DIM in dims  # its rows are every catch-all's parts: none repeat under them
+        closed = False  # the shrink row and the = average call print once a screen, in the first table
         for dim in dims:
             grouped = query.group(sel.facts, dim, view.metric, sel.calls)
             if dim in schema.ORDERED:  # bands read fullest first, not by mass
@@ -69,16 +71,17 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                 shown.append((grouped, counts))
                 if any(r.kind == query.RESIDUAL for r in grouped.rows):
                     catch_alls.append(dim)
-                total = _total(view, sel) if dim == schema.CAUSE_DIM or by else None
+                total = _total(view, sel) if (dim == schema.CAUSE_DIM or by) and not closed else None
                 body += tables.table(
                     grouped, view.metric, None if by else LIMIT, total=total, names=names,
                     counts=counts, more=inv.command(by=dim), parts=notes.parts(sel, dim, view.metric),
                     glosses=GLOSSES if dim == schema.CAUSE_DIM else {  # shrink's, above its = average call
                         schema.SHRINK: GLOSSES[schema.SHRINK]} if total else None,
-                    pin=inv.command(add=[(dim, schema.residual_label(dim))]),
-                    base_parts=notes.base_parts(sel, dim, view.metric)) + (
+                    pin=inv.command(add=[(dim, schema.residual_label(dim))]), causes=causes and dim != schema.CAUSE_DIM,
+                    base_parts=notes.base_parts(sel, dim, view.metric), signed=not closed) + (
                     [WHOLE_WINDOWS if sel.drill else WINDOW_ROWS] * any(n == tables.AVG_CALL for n, _ in counts or ())
                     ) + [""]
+                closed = closed or total is not None or any(r.kind == query.SIGNED for r in grouped.rows)
         ways = notes.also_by(sel, view, spec.carrier, printed, inv)
     # the glosses beside their commands align; one that goes under its command sets no column
     pad = max([len(c) for c, g in ways if len(c) + 2 + len(g) <= tables.WIDTH]

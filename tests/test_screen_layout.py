@@ -119,8 +119,8 @@ def test_a_check_line_says_one_population(homes):
 
 def test_a_catch_all_of_one_part_still_says_what_it_is(tmp_path):
     """Round 2: ``no command`` under ``tool=Bash`` that is all ambiguous (two
-    Bash results at once, two commands) prints that one part: it is the
-    row's explanation; under a pin of the part's dimension it would only
+    Bash results at once, two commands) prints that one part (beside it:
+    the cause table is on screen): it is the row's explanation; under a pin of the part's dimension it would only
     repeat the filter, so none prints."""
     ids = ("t1", "t2")
     records = [fx.assistant("u1", "m1", fx.usage(1000, 10), [fx.tool_use("t1", "Bash", command="ls"),
@@ -130,7 +130,7 @@ def test_a_catch_all_of_one_part_still_says_what_it_is(tmp_path):
     root = str(fx.corpus(tmp_path, {"proj/sess-0001.jsonl": records}))
     out = fx.run_cli("context", "--root", root, "%s=Bash" % schema.TOOL_DIM)[1]
     label = schema.residual_label(schema.COMMAND_DIM)
-    row = re.search(r"^%s\s+([\d,]+)\s.*\n    = %s ([\d,]+)$" % (label, schema.AMBIGUOUS), out, re.M)
+    row = re.search(r"^%s\s+([\d,]+)\s.*(?:\n    |  )= %s ([\d,]+)$" % (label, schema.AMBIGUOUS), out, re.M)
     assert row and row.group(1) == row.group(2), out  # the one part, the whole row
     pinned = fx.run_cli("context", "--root", root, "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS), "by",
                         schema.COMMAND_DIM)[1]

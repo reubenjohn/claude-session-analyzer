@@ -10,7 +10,7 @@ import pytest
 
 import fixtures as fx
 import fixtures_edge as fe
-from sa import cli, corpus, glossary, grammar, query, schema
+from sa import cli, corpus, glossary, grammar, query, schema, tables
 
 CONTEXT = cli.VIEWS["context"]
 CAUSE, TOOL = schema.CAUSE_DIM, schema.TOOL_DIM
@@ -62,8 +62,13 @@ def test_by_a_list_prints_each_table_in_order_as_by_alone_does(tmp_path):
     heads = [re.match(r"%s (\w+)  " % grammar.BY, s).group(1) for s in out.split("\n\n")
              if re.match(r"%s \w+  " % grammar.BY, s)]
     assert heads == list(dims)  # vacuity guard: both print, in order, and no other table
-    for dim in dims:
-        assert _table(out, dim) == _table(fx.run_cli("context", "--root", root, grammar.BY, dim)[1], dim)
+    for i, dim in enumerate(dims):  # past the first, without the rows a screen prints once
+        alone = _table(fx.run_cli("context", "--root", root, grammar.BY, dim)[1], dim).splitlines()
+        once = [k for k, line in enumerate(alone) if line.startswith((schema.SHRINK + " ", tables.TOTAL_LABEL))]
+        assert len(once) >= 2  # vacuity guard: the shrink row and the = average call, on their own
+        gloss = [k + 1 for k in once if alone[k + 1:k + 2] and alone[k + 1].startswith(" ")]
+        assert _table(out, dim).splitlines() == [line for k, line in enumerate(alone)
+                                                 if not i or k not in once + gloss]
     assert fx.run_cli("context", "--root", root, grammar.BY, dims[0], grammar.BY, dims[1])[1] == out
     for listed in (dims[0] + "," + grammar.FACTS["context"], grammar.FACTS["context"] + "," + dims[0]):
         code, said, err = fx.run_cli("context", "--root", root, grammar.BY, listed)
