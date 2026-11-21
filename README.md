@@ -85,7 +85,7 @@ works it in your numbers); a failed check is a bug, exit 1.
 ## Filters and tables
 
 `DIM=VALUE` filters (project, session, subagent, window, started_by, peak,
-cause, tool, command, reason), repeatable: they combine.
+cause, tool, command, reason), repeatable: each one narrows (all must match).
 The first six keep whole windows; the rest keep only matching changes,
 the headline naming the filter as a part of the average. Closed values match in any case or
 by prefix (`peak=200k`), a session by any unique prefix; a catch-all

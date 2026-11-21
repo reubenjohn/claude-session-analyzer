@@ -39,23 +39,24 @@ usage: %(p)s spend|context [by DIM,...] [DIM=VALUE ...] [-v] [--since Nd|all]   
 Reads your Claude Code transcripts (default: ~/.claude/projects, the last 7 days;
 change with --root, --since) and shows what to cut:
   spend    to spend less: each call's input, weighted by price
-  context  so the model keeps track, cost aside: what an average call held,
-           and what put it there
+  context  cost aside, so the model stays sharp: how full an average call's context is,
+           and what filled it
 
-Follow each screen's suggested next command from the answer down to what to
-cut; each ends with its checks (✓): what it verified, in plain words.
+Follow each screen's next command down to what to cut; its checks (✓) say what was verified.
   %(p)s context                             the answer and its tables
   %(p)s context by tool                     focus on one table, every row
   %(p)s context by peak,project             several tables, one after another
-  %(p)s context tool=Bash command=Bash:cat  filter to rows you saw (DIM=VALUE); they combine
+  %(p)s context tool=Bash command=Bash:cat  filter to rows you saw (DIM=VALUE); each narrows
   %(p)s context tool=Bash by change         each change, with its file:line to open
-  %(p)s spend by subagent                   what each subagent cost; by call lists each call
+  %(p)s spend by subagent                   what each subagent cost
 
 Add -v to any command: how its figures are computed and checked, and what its terms mean.
 
 DIM: %(w)s;
      context only: %(i)s
---since 30d|all  files modified in the last N days (default 7d)
+by change (context), by call (spend): not a table but each change or call, with its file:line
+
+--since Nd|all   files modified in the last N days, or all of them (default 7d)
 --root DIR       the transcripts' directory (default ~/.claude/projects)
 --color auto|always|never""" % {"p": PROG, "v": __version__, "w": ", ".join(schema.WINDOW_DIMENSIONS), "i": ", ".join(
     d for d in schema.KIND_DIMENSIONS[schema.INCREMENT] if d not in schema.WINDOW_DIMENSIONS)}
