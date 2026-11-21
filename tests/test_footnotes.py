@@ -118,13 +118,19 @@ def test_a_value_named_like_a_term_is_never_marked(tmp_path):
     assert re.search(r"^%s\s" % re.escape(glossary.marked(schema.AMBIGUOUS)), default, re.M)  # the term, a cause
 
 
-def test_an_explanation_prints_plain_with_its_term_underlined():
+def test_an_explanation_prints_plain_and_underlines_only_what_the_screen_marked():
     """Round 4: -v's glosses are plain text (an underline vanishes in dim
-    text); each entry underlines what it explains: a term, a figure's word
-    (``calls held``), the entry that follows its lead's (``peak``)."""
+    text). Round 5, one rule: an underline answers a ``*``, so only a term
+    the screen marked is underlined; a figure's word (``calls held``), the
+    entry after its lead's (``peak``) and a catch-all row open plain."""
     window = glossary.printed(schema.WINDOW_DIM)
-    lines = notes.block([(notes.CALLS_HELD, "", "the calls a change was held by")], [window])
+    tool = schema.TOOL_DIM
+    lines = notes.block([(notes.CALLS_HELD, "", "the calls a change was held by")], [window], [tool])
     explained = [line for line in lines if not line.startswith(notes.HEAD)]
     assert explained and all(getattr(line, "role", "") == "" for line in explained)
     underlined = [line[a:b] for line in explained for a, b in line.terms]
-    assert set(underlined) == {notes.CALLS_HELD, window, glossary.AFTER[schema.WINDOW_DIM]}
+    assert underlined == [window] and glossary.GLOSSARY[schema.WINDOW_DIM].marked
+    opened = [line.split(":")[0].strip() for line in explained if not line.startswith(notes.INDENT)]
+    plain = {notes.CALLS_HELD, glossary.AFTER[schema.WINDOW_DIM], "%s (by %s)" % (schema.residual_label(tool), tool)}
+    assert plain <= set(opened) and not any(glossary.GLOSSARY.get(glossary.key_of(p), glossary.Term()).marked
+                                            for p in plain)  # vacuity guard: each prints, none a marked term

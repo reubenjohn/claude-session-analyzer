@@ -316,7 +316,11 @@ shrink prints as a third, signed row in no share (amends
 D-HEADLINE-TWO-LINES), growth the fold as printed; the shrink trigger
 sits beside it and leaves the checks (amends D-SHRINK-CHECKS' place,
 as D-AMBIGUOUS-SAID-ONCE; a drill keeps it there). The cause table
-closes on the headline's name, `= average context per call`.
+closes on the headline's name, `= average context per call`. -v
+underlines only a term the screen marks (amends round 4's every-entry
+underline); figures, catch-all rows and `peak` open plain: marking more
+would grow coined terms per screen. With one cause in view, the next
+step follows a catch-all outweighing the top row (`-h`'s path unchanged).
 
 ## Filed, not built (re-checked 2026-11-16)
 

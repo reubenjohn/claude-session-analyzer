@@ -151,8 +151,9 @@ def test_the_gradient_is_monotonic_on_a_log_scale_with_fallbacks():
 
 def test_a_term_is_underlined_whole_where_it_is_marked_and_where_it_is_explained(tmp_path):
     """A marked term prints underlined whole, a phrase too (``average
-    context per call*``, not its last word); each ``-v`` explanation opens
-    with what it explains, underlined the same way."""
+    context per call*``, not its last word); each ``-v`` explanation of a
+    term the screen marked opens with it, underlined the same way, and
+    every other explanation (a figure, a catch-all row) opens plain."""
     out = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path)), "-v", "--color", style.ALWAYS)[1]
     marked = [glossary.printed(t).replace("_", " ") for t, e in glossary.GLOSSARY.items() if e.marked]
     phrases = [t for t in marked if " " in t and t + glossary.MARKER in style.plain(out)]
@@ -160,6 +161,8 @@ def test_a_term_is_underlined_whole_where_it_is_marked_and_where_it_is_explained
     for term in phrases:
         assert style.sgr(term, style.UNDERLINE) + glossary.MARKER in out, term
     said = [label for label, _ in fx.key(style.plain(out))]
-    assert len(said) >= 3, said  # vacuity guard: figures and terms explained
+    terms = [label for label in said if re.search(r"%ss?%s" % (re.escape(label), re.escape(glossary.MARKER)),
+                                                  style.plain(out))]  # ``windows*`` marks window
+    assert len(terms) >= 2 and len(said) > len(terms), said  # vacuity guard: figures and terms explained
     for label in said:
-        assert style.sgr(label, style.UNDERLINE) in out, label
+        assert (style.sgr(label, style.UNDERLINE) in out) == (label in terms), label

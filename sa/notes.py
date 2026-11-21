@@ -68,11 +68,13 @@ def define(term: str, window: str = "") -> List[str]:
     return _wrapped("%s: %s" % (term, entry.meaning)) + _wrapped(surprise, INDENT)
 
 
-def _explains(lines: List[str], name: str) -> List[str]:
+def _explains(lines: List[str], name: str, marked: Sequence[str] = ()) -> List[str]:
     """An explanation's lines, plain (an underline would vanish in dim
-    text), its first underlining ``name``, the term it explains, as the
-    marked term is (``style.Line.terms``)."""
-    return [style.tag(line, "", terms=((2, 2 + len(name)),) * (i == 0)) for i, line in enumerate(lines)]
+    text), its first underlining ``name`` where the screen ``marked`` it,
+    as the marked term is (``style.Line.terms``): an underline is a ``*``'s
+    answer, so a figure, a catch-all row and ``peak`` open plain."""
+    return [style.tag(line, "", terms=((2, 2 + len(name)),) * (i == 0 and name in marked))
+            for i, line in enumerate(lines)]
 
 
 CALLS_HELD = "calls held"  # each figure's working uses it: defined once, under the average's
@@ -89,16 +91,16 @@ def block(figures: Sequence[Tuple[str, str, str]], terms: Sequence[str],
         lines.append(style.tag(HEAD + "how the figures are computed, in this run's numbers", style.KEY))
         for name, how, working in figures:  # the formula, then this run's numbers on a line of their own
             lines += _explains(_wrapped("%s = %s" % (name, how)) + _wrapped(working, INDENT) if how else _wrapped(
-                "%s: %s" % (name, working)), name)
+                "%s: %s" % (name, working)), name, terms)
     if terms or catch_alls:
         lines.append(style.tag(HEAD + "what the marked words and the catch-all rows mean", style.KEY))
         for term in terms:
-            lines += _explains(define(term, window), term)
+            lines += _explains(define(term, window), term, terms)
             after = glossary.AFTER.get(glossary.key_of(term))
-            lines += _explains(define(after), after) if after else []
+            lines += _explains(define(after), after, terms) if after else []
         for dim in (d for d in catch_alls if schema.RESIDUAL_NOTES.get(d, ("", []))[1]):
             label = "%s (by %s)" % (schema.residual_label(dim), dim)
-            lines += _explains(_wrapped("%s: %s" % (label, schema.residual_cases(dim))), label)
+            lines += _explains(_wrapped("%s: %s" % (label, schema.residual_cases(dim))), label, terms)
     return lines
 
 

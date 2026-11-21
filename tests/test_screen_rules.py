@@ -10,7 +10,7 @@ import pytest
 
 import fixtures as fx
 from test_screen_budgets import ok as screen
-from sa import cli, glossary, grammar, headline, heads, render, schema, tables
+from sa import cli, glossary, grammar, headline, heads, notes, render, schema, style, tables
 
 CONTEXT, SPEND = grammar.VIEWS[1], grammar.VIEWS[0]
 
@@ -150,3 +150,23 @@ def test_help_says_filters_all_must_match_and_since_reads_whole_files():
     assert len(combined) == 1 and combined[0].endswith("each must match"), combined
     since = next(line for line in glossary.HELP.splitlines() if line.startswith("--since"))
     assert "whole" in since and "modified" in since
+
+
+UNDERLINED = re.compile("\033\\[4m(.*?)\033\\[24m")
+
+
+@pytest.mark.parametrize("args", [(CONTEXT, "-v"), (CONTEXT, grammar.BY, grammar.FACTS[CONTEXT], "-v"),
+                                  (SPEND, "-v"), (CONTEXT, "%s=Bash" % schema.TOOL_DIM, "-v")])
+def test_v_underlines_only_a_term_the_screen_marked(homes, args):
+    """One rule (round 5): a word -v underlines is a glossary term the
+    screen marks with ``*`` at its first appearance; a figure's name, a
+    catch-all row and ``peak`` open -v's lines plain."""
+    out = screen(homes["triggers"], *(args + ("--color", "always")))
+    lines = out.splitlines()
+    start = next(i for i, line in enumerate(lines) if style.plain(line).startswith(notes.HEAD))
+    above = "\n".join(style.plain(line) for line in lines[:start])
+    underlined = [run for line in lines[start:] for run in UNDERLINED.findall(line)]
+    assert underlined, out  # vacuity guard
+    for run in underlined:
+        assert glossary.GLOSSARY.get(glossary.key_of(run), glossary.Term()).marked, run
+        assert re.search(r"(?<![\w-])%ss?\%s" % (re.escape(run), glossary.MARKER), above), (run, above)
