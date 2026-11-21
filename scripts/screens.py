@@ -1,7 +1,7 @@
 """Print the screens an audit reads, in one pass: each invocation as
 ``===== $ python3 -m sa ARGS``, its output (stdout, then stderr) and
 ``[exit N]``. The list covers the front door, help, both default screens, a
-pin, a table, the facts, ``-v`` and three refusals.
+filter, a table, two tables, the facts, ``-v`` and three refusals.
 
     python3 scripts/screens.py                  # ~/.claude/projects, the last 7 days
     python3 scripts/screens.py --root DIR       # any transcripts directory
@@ -16,7 +16,7 @@ from typing import List, Sequence
 REPO = Path(__file__).resolve().parents[1]
 # Each screen's words; the front door and help take no --root.
 SCREENS = ([], ["-h"])
-READS = (["context"], ["spend"], ["context", "tool=Bash"], ["context", "by", "tool"],
+READS = (["context"], ["spend"], ["context", "tool=Bash"], ["context", "by", "tool"], ["context", "by", "peak,project"],
          ["context", "by", "change", "cause=ambiguous"], ["context", "-v"], ["spend", "-v"],
          ["contxt"], ["context", "tool=Bsh"], ["context", "by", "tol"])
 

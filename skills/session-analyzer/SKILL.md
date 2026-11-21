@@ -20,9 +20,9 @@ One grammar: `python3 -m sa spend|context [by DIM | by change | by call]
 
 | Word | Meaning |
 |---|---|
-| `DIM=VALUE` | a pin, repeatable, as a table prints the value; `project` `session` `subagent` `window` `started_by` `peak` keep whole windows; `cause` `tool` `command` `reason` keep only matching changes |
-| `by DIM` | that one table, every row (default screen: 5 rows, then `+N more` and its command) |
-| `by change` / `by call` | the facts: one change (spend: call) per row, `file:line`, `calls held`, its pins, evidence under |
+| `DIM=VALUE` | a filter, repeatable, as a table prints the value; `project` `session` `subagent` `window` `started_by` `peak` keep whole windows; `cause` `tool` `command` `reason` keep only matching changes |
+| `by DIM` | that one table, every row; `by DIM,DIM` several (default screen: 5 rows, then `+N more` and its command) |
+| `by change` / `by call` | the facts: one change (spend: call) per row, `file:line`, `calls held`, its dims, evidence under |
 | `-v` | how this screen's figures are computed and what its `*` words mean |
 | `--since 30d` | files modified in the last N days (default 7d; `all`: every file) |
 
@@ -43,9 +43,9 @@ apart (`-v`: `not in spend`). Context shares are not cost shares.
 
 The `context` headline opens with `average context per call* N tokens,
 over C calls in W windows` (what a call held; never summed), then the starting context by `started_by` and the `growth`:
-`largest:` the top tool, `of which` its largest command. A change pin's headline
+`largest:` the top tool, `of which` its largest command. A change filter's headline
 says its part: `Bash: 214 of the 84,709-token average call, over 21
-calls in 3 windows`, then its changes. A pin omits tables that would have one row.
+calls in 3 windows`; `in view` counts its changes. A filter omits tables that would have one row.
 
 ## The path: is it a problem -> what -> where -> what to fix
 
@@ -53,23 +53,22 @@ calls in 3 windows`, then its changes. A pin omits tables that would have one ro
 python3 -m sa context                        # average, its tables
 python3 -m sa context tool=Bash              # where: top tool, its commands
 python3 -m sa context tool=Bash by change    # file:line
-python3 -m sa context peak=200K+ tool=Bash   # all pins hold: Bash in the fullest
+python3 -m sa context peak=200K+ tool=Bash   # filters combine
 ```
 
 `by change` names the directory the files share once, then groups the
 changes by window (its file under it, `window=`), each row
-`part of avg  tokens  calls held  :line` and its dims as pins; an ambiguous
+`part of avg  tokens  calls held  :line` and its dims as filters; an ambiguous
 one's `candidates:` under it. It ends `Σ N changes: X tokens × calls held ÷ C
 calls = Y ✓ the headline's Y`. A `command` is a Bash call's first
 command word (`Bash:pytest`) or a file tool's extension (`Read:py`);
 never a path. A mistake exits 2 in two lines, naming the nearest valid
-input (`tool=bash`, `cause=reply`, `spend cause=replies`: calls carry
-only window dims).
+input (`tool=bash`, `cause=reply`, `spend cause=replies`).
 
 ## Reading the output
 
 The scope is `read:` (files, `--since`, root; lines skipped and
-duplicates excluded when any: corpus-wide) and `in view where <window pins>:` (windows,
+duplicates excluded when any: corpus-wide) and `in view where <filters>:` (windows,
 `changes` or `calls`). Quote both with a figure. Each table: the metric
 (`part of avg`, `spend`), its count, `share`; `= 100%` is the base of the
 shares; the catch-all row (`no tool`, `main`: facts lacking the
@@ -95,7 +94,7 @@ not be traced); `-v` works them in this run's numbers:
 
 A material `ambiguous` (10%+ of growth) or `shrink` (1%+) gets a
 `!` line with the command that shows it. A failure prints `MISMATCH` in
-full, a bug in this tool, exit 1. A change pin's checks name the whole
+full, a bug in this tool, exit 1. A change filter's checks name the whole
 windows they apply to.
 
 ## Refusals

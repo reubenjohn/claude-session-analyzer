@@ -307,6 +307,22 @@ journeys get a fresh agent each. The grader is `sonnet` by default
 (`--grader-model`), `--repeat 1`. The scorecard moves to
 `scripts/eval_scorecard.py` (agent_eval.py at its 15K cap).
 
+## Owner UX pass — 2026-11-20 (owner-approved; display only)
+
+**D-FILTER-WORD.** On screen a `DIM=VALUE` is a *filter* ("filters
+combine"); `pin` stays the code's word. No glossary term changes.
+**D-BY-LIST.** `by peak,project` prints those tables in order, each as
+`by DIM` alone; a repeated `by` is the same list; `by change`/`by call`
+never in a list (refused, exit 2). **D-SAME-FIGURE.** Figures that look
+like one quantity match, or the row says why: a `= 100%` row that is no
+cause row lists its causes (`= tool_result N + ambiguous traced to one
+tool M`, D-AMBIGUOUS-TOOL), pinned by a test. **D-IN-VIEW-ALL.** The
+in-view line names every filter and, under a change filter, counts the
+changes and the windows holding them (the headline's `from` line goes);
+a window filter that keeps fewer calls says `over 63 of 378 calls`. The
+growth line drops `before shrink`; shrink's entry says it plainly. No
+engine change, no budget raised: every screen fits its cap.
+
 ## Filed, not built (re-checked 2026-11-16)
 
 - Project names print encoded (`~-work-proj3`), not as paths.
