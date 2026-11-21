@@ -2,7 +2,8 @@
 
 Superseded rows: `DECISION_LOG_HISTORY.md` (`_HISTORY`), which also holds rows moved
 in force (D-MEAN-CONTEXT, D-PEAK-BAND, D-MISSING-PARENT, D-READ-CACHE, phases 2-3, UX
-rounds 1-2). Open work: Filed. The sources folded here (two design proposals, a
+rounds 1-2); later moves `_HISTORY_2`; UX round 6 on `DECISION_LOG_HISTORY_3.md`.
+Open work: Filed. The sources folded here (two design proposals, a
 competition, the owner's feedback): `git show 41ca90c:references/DECISION_LOG.md`.
 
 ## Rulings — 2026-09-30
