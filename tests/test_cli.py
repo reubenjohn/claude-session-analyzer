@@ -103,8 +103,8 @@ def test_spend_prints_totals_over_the_selection_and_the_largest_call(tmp_path):
     assert re.search(r"over 14 calls in 2 windows; largest %s [\d,]+ agent-fake1$"
                      % schema.SUBAGENT_DIM, first)  # its share is its table's: one share a figure
     verbose = fx.run_cli("spend", "--root", str(root), "project=proj-a", "-v")[1]
-    assert cli.SPEND_NOTE in dict(fx.key(verbose))[fx.printed(SPEND.metric)]
-    assert cli.SPEND_NOTE not in out  # -v adds it
+    assert glossary.GLOSSARY[schema.SPEND].surprise in dict(fx.key(verbose))[fx.printed(SPEND.metric)]
+    assert glossary.GLOSSARY[schema.SPEND].surprise not in out  # -v adds it
     others = [name for name, spec in schema.METRICS.items()  # footer totals name their population
               if spec.carrier == schema.CALL and spec.aggregation == schema.ADDITIVE
               and name != SPEND.metric and name not in dict(schema.SPEND_TERMS)]

@@ -190,7 +190,6 @@ def test_the_glossary_states_the_measured_conditions():
     meaning = lambda term: glossary.GLOSSARY[term].meaning + " " + glossary.GLOSSARY[term].surprise
     condition = "less than the previous call's reply"
     assert condition in meaning(schema.AMBIGUOUS)
-    assert condition in meaning(schema.LESS_THAN_REPLY)  # the same wording
     assert "compaction" in meaning(schema.SHRINK) and "not always" in meaning(schema.SHRINK)
 
 

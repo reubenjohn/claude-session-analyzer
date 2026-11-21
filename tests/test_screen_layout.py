@@ -217,3 +217,31 @@ def test_the_huge_corpus_prints_ten_digit_figures_and_long_project_names(homes):
     out = ok(homes["huge"], SPEND, "-v") + ok(homes["huge"], CONTEXT, grammar.BY, schema.PROJECT_DIM)
     assert re.search(r"\b\d,\d{3},\d{3},\d{3}\b", out), out
     assert re.search(r"^~-work-\S{60,}", out, re.M), out  # a project name wider than its figures leave room for
+
+
+def _said(text, printed):
+    """``text`` (a glossary field) is on a screen, wrapped or not, its
+    example window pin any of the screen's."""
+    pattern = re.escape(re.sub(r"\s+", " ", text)).replace(re.escape(glossary.EXAMPLE_WINDOW), r"window=\w{8}")
+    return re.search(pattern, printed) is not None
+
+
+def test_every_glossary_entry_prints_on_some_screen(homes, tmp_path):
+    """Round 2: the glossary holds only what some screen prints (UX_PRINCIPLES
+    2: it shrinking is progress): each field of each entry, a marked word's
+    meaning and edge cases under ``-v``, a cause's gloss beside its row.
+    Read over the matrix, and the window corpus's forks and replays."""
+    outs = []
+    for corpus, args in SCREENS:
+        home, words = at(homes, corpus, args)
+        outs.append(ok(home, *words))
+    root = str(fx.window_corpus(tmp_path))
+    for args in [(CONTEXT, "-v"), (CONTEXT, grammar.BY, schema.STARTED_BY_DIM, "-v"), (CONTEXT, "--since", "all")]:
+        code, out, err = fx.run_cli(*args, "--root", root)
+        assert code == 0, err
+        outs.append(out)
+    printed = re.sub(r"\s+", " ", "\n".join(outs))
+    unprinted = [(term, field) for term, entry in glossary.GLOSSARY.items()
+                 for field in entry if field and isinstance(field, str) and not _said(field, printed)]
+    assert not unprinted, unprinted
+    assert glossary.GLOSSARY and all(any(f for f in e if isinstance(f, str)) for e in glossary.GLOSSARY.values())

@@ -58,13 +58,13 @@ def _wrapped(text: str, first: str = "  ") -> List[str]:
                          break_on_hyphens=False)
 
 
-def define(term: str, note: str = "", window: str = "") -> List[str]:
+def define(term: str, window: str = "") -> List[str]:
     """A marked word as this screen spells it: what it means, in one
     sentence on its own line, then the edge cases, why its number might
-    surprise (or the view's own ``note`` on it), under it; its example
-    window pin one of this screen's, ``window``, when given."""
+    surprise, under it; its example window pin one of this screen's,
+    ``window``, when given."""
     entry = glossary.GLOSSARY[glossary.key_of(term)]
-    surprise = (note or entry.surprise).replace(glossary.EXAMPLE_WINDOW, window or glossary.EXAMPLE_WINDOW)
+    surprise = entry.surprise.replace(glossary.EXAMPLE_WINDOW, window or glossary.EXAMPLE_WINDOW)
     return _wrapped("%s: %s" % (term, entry.meaning)) + _wrapped(surprise, INDENT)
 
 
@@ -76,8 +76,7 @@ def _explains(lines: List[str], name: str) -> List[str]:
 
 
 def block(figures: Sequence[Tuple[str, str, str]], terms: Sequence[str],
-          catch_alls: Sequence[str] = (), view_notes: Dict[str, Sequence[str]] = None,
-          window: str = "") -> List[str]:
+          catch_alls: Sequence[str] = (), window: str = "") -> List[str]:
     """The ``-v`` block: each figure's working, then each marked word's
     definition (its example ``window`` pin one of the screen's) and each
     catch-all row's cases (``residual``), each opening with what it
@@ -91,7 +90,7 @@ def block(figures: Sequence[Tuple[str, str, str]], terms: Sequence[str],
     if terms or catch_alls:
         lines.append(style.tag(HEAD + "what the marked words and the catch-all rows mean", style.KEY))
         for term in terms:
-            lines += _explains(define(term, "; ".join((view_notes or {}).get(term, ())), window), term)
+            lines += _explains(define(term, window), term)
         for dim in (d for d in catch_alls if schema.RESIDUAL_NOTES.get(d, ("", []))[1]):
             label = "%s (by %s)" % (schema.residual_label(dim), dim)
             lines += _explains(_wrapped("%s: %s" % (label, schema.residual_cases(dim))), label)

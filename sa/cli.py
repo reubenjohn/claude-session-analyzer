@@ -41,15 +41,14 @@ from .schema import Fact
 from .tables import WIDTH
 
 PROG = glossary.PROG
-SPEND_NOTE = "paid per call, so no context share is a cost share; what filled it: %s context" % PROG
 
 VIEWS = {"context": View(metric=schema.CONTEXT_HELD,
                          tables=(schema.CAUSE_DIM, schema.TOOL_DIM, schema.COMMAND_DIM),
                          levers=(schema.TOOL_DIM, schema.COMMAND_DIM),
-                         reconciles=True, notes=(), starts=schema.STARTED_BY_DIM,
+                         reconciles=True, starts=schema.STARTED_BY_DIM,
                          also=(schema.SUBAGENT_DIM, schema.PEAK_DIM, schema.SESSION_DIM, schema.PROJECT_DIM)),
          "spend": View(metric=schema.SPEND, tables=(schema.SUBAGENT_DIM,), levers=(schema.SUBAGENT_DIM,),
-                       reconciles=False, notes=(SPEND_NOTE,),
+                       reconciles=False,
                        also=(schema.PROJECT_DIM, schema.SESSION_DIM))}
 
 

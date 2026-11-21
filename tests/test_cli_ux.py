@@ -123,14 +123,13 @@ def test_the_share_column_base_is_on_screen(tmp_path):
         assert bool(main) is (args[-1] in schema.IN_BASE), (args, rows)  # vacuity: main's own share, once
 
 
-def test_every_declared_term_has_a_glossary_entry_with_a_surprise():
-    declared = (list(schema.METRICS) + list(schema.KINDS) + list(schema.DIMENSIONS)
-                + list(schema.CAUSES) + list(schema.REASONS))
-    assert len(declared) > 20  # vacuity guard
-    missing = [t for t in declared if t not in glossary.GLOSSARY]
-    assert not missing, missing
-    for term, entry in glossary.GLOSSARY.items():
-        assert entry.meaning and entry.surprise, term
+def test_a_marked_entry_has_both_parts_and_every_cause_row_a_gloss():
+    """What ``-v`` reads (a marked word's sentence, then its edge cases)
+    and what a cause row prints beside it exist; the glossary holds no more
+    (``test_screen_layout``: every field prints on some screen)."""
+    marked = [e for e in glossary.GLOSSARY.values() if e.marked]
+    assert marked and all(e.meaning and e.surprise for e in marked)  # vacuity guard: there are some
+    assert set(render.GLOSSES) == set(schema.CAUSES)
 
 
 def test_v_defines_a_marked_word_from_the_glossary_and_explain_is_refused_naming_v(tmp_path):
@@ -222,7 +221,7 @@ def test_the_answer_and_checks_words_each_explain(tmp_path):
 
 def test_the_peak_guidance_says_where_to_start_with_no_verdict_number():
     """D-NO-VERDICT: no rot threshold is measured, so the guidance has no figure."""
-    assert glossary.FULLEST in glossary.GLOSSARY[schema.PEAK_DIM].surprise
+    assert glossary.FULLEST[1:] in glossary.GLOSSARY[schema.WINDOW_DIM].surprise  # where -v prints it
     assert glossary.FULLEST and not re.search(r"\d", glossary.FULLEST)
 
 
