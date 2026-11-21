@@ -323,6 +323,27 @@ a window filter that keeps fewer calls says `over 63 of 378 calls`. The
 growth line drops `before shrink`; shrink's entry says it plainly. No
 engine change, no budget raised: every screen fits its cap.
 
+## Rulings — 2026-11-20, latency (owner-authorized)
+
+**D-READ-CACHE.** Every run reread every transcript (~4.6s for
+`context` here, 82 files, last 7d). cProfile: `heads` ~50% (shlex
+tokenized whole commands, heredocs included), JSON ~20%, the cyclic
+GC rescanning the parsed records ~half the read, walk/cut/render
+the rest. Three changes, no figure moved (every screen diffed, cold and
+warm, against the prior code on a frozen copy of the corpus):
+`heads._lex` splits text up to the first quote or escape itself and
+hands shlex the rest, lazily (28,685 real commands: 0 heads differ);
+`python3 -m sa` runs with the GC off; `sa/cache.py` keeps each file's
+parsed lines (`marshal`, keyed by absolute path, valid at the
+`(size, mtime_ns)` read; a live file is reread whole) in
+`$XDG_CACHE_HOME/session-analyzer/<VERSION>`, versioned by the
+reader's source and Python. The cache stops below dedup, which stays
+forest-level over every run's files: a whole-forest cache would miss on
+every run while a session is live. Corrupt or unwritable: a fresh read.
+`SA_NO_CACHE` (tests) is no flag, no new concept. Measured interleaved,
+best of 3: 7.1s before, 2.9s cold, 2.4s warm. Budget: warm read within
+0.6x cold (`tests/test_cache.py`).
+
 ## Filed, not built (re-checked 2026-11-16)
 
 - Project names print encoded (`~-work-proj3`), not as paths.
@@ -332,3 +353,7 @@ engine change, no budget raised: every screen fits its cap.
   before pinning; D-INHERITED-HELD's exact expansion is unmeasured since
   D-ONE-SWEEP (`expand`, git 048b3ff).
 - Headroom: AGENTS.md, `sa/sweep.py` and this log sit at their caps.
+
+**D-DOC-CAPS.** Owner-authorized 2026-11-20: README 5,000 -> 6,000,
+SKILL.md 6,000 -> 7,000, AGENTS.md 7,000 -> 9,000 bytes; each was within
+15 bytes of its cap after the UX and latency passes. Caps stay budgets.

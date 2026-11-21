@@ -18,7 +18,7 @@ from fixtures import REPO
 from sa import glossary, schema
 
 
-CAPS = {"README.md": 5000, "skills/session-analyzer/SKILL.md": 6000, "AGENTS.md": 7000, "CLAUDE.md": 100}
+CAPS = {"README.md": 6000, "skills/session-analyzer/SKILL.md": 7000, "AGENTS.md": 9000, "CLAUDE.md": 100}
 
 
 @pytest.mark.parametrize("name", sorted(CAPS))

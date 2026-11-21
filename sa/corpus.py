@@ -37,6 +37,8 @@ import time
 from pathlib import Path
 from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 
+from . import cache
+
 DAY = 86400.0
 
 
@@ -132,6 +134,24 @@ def read_lines(path: Path) -> Iterator[Tuple[int, Optional[dict]]]:
             yield line_no, data if isinstance(data, dict) else None
 
 
+def parse(path: Path) -> Tuple[List[Tuple[int, dict]], int]:
+    """One file's ``(line number, object)`` pairs and its skipped-line
+    count: from ``cache`` when the file is unchanged since it was last
+    read, else read (and kept for the next run)."""
+    kept = cache.get(path)
+    if kept is not None:
+        return kept
+    stamp = cache.stamp(path)
+    lines, skipped = [], 0
+    for line_no, data in read_lines(path):
+        if data is None:
+            skipped += 1
+        else:
+            lines.append((line_no, data))
+    cache.put(path, stamp, (lines, skipped))
+    return lines, skipped
+
+
 class _File(NamedTuple):
     """One file's parsed lines and its span, before dedup."""
     first: str       # first and last record timestamps; "" when the file has none
@@ -163,12 +183,8 @@ def load(root: Path, since_days: Optional[float] = None) -> Corpus:
     read = []
     skipped = 0
     for path, name, project in find_files(root, since_days):
-        lines = []
-        for line_no, data in read_lines(path):
-            if data is None:
-                skipped += 1
-            else:
-                lines.append((line_no, data))
+        lines, unparsed = parse(path)
+        skipped += unparsed
         read.append(_File(*_span(lines), path, name, project, lines))
     read.sort(key=lambda f: f.last, reverse=True)
     read.sort(key=lambda f: (f.first == "", f.first))

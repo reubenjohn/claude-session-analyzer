@@ -28,7 +28,7 @@ the same. The cases are ``tests/test_heads.py``.
 import re
 import shlex
 from pathlib import PurePosixPath
-from typing import Callable, List, Optional
+from typing import Callable, Iterator, Optional
 
 HEAD_SHAPE = re.compile(r"^[A-Za-z0-9_.+][A-Za-z0-9_.+-]{0,31}$")  # never an option
 _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -67,48 +67,94 @@ def _separator(word: str) -> bool:
     return bool(word) and set(word) <= _PUNCTUATION
 
 
-def _past(words: List[str], stop: Callable[[str], bool]) -> int:
-    """The index just past the first word ``stop`` accepts, or past the end."""
-    return next((i for i, word in enumerate(words) if stop(word)), len(words)) + 1
+_PLAIN = re.compile(r"[^'\"\\]*")  # no quote, no escape: shlex reads it as words and punctuation runs
+_TOKEN = re.compile(r"[();<>|&]+|[^ \t\r\n();<>|&]+")  # a punctuation run, or a word: shlex's split of plain text
 
 
-def _words(command: str) -> List[str]:
-    command = command.replace("\n", ";")
-    while _SUBSTITUTION.search(command):
-        command = _SUBSTITUTION.sub("$_", command)
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+def _lex(command: str) -> Iterator[str]:
+    """``shlex``'s words of ``command`` (posix, ``punctuation_chars``,
+    ``whitespace_split``, no comments), lazily. Up to the first quote or
+    escape the words are split by ``_TOKEN``, which is what shlex does to
+    such text and many times faster; shlex reads the rest from the start of
+    the word that quote is in, a token boundary, where its state is fresh.
+    ``tests/test_heads.py`` holds the split to shlex's."""
+    plain = _PLAIN.match(command).end()
+    cut = 0
+    for match in _TOKEN.finditer(command, 0, plain):
+        if match.end() == plain < len(command) and match.group()[0] not in "();<>|&":
+            break  # a word the quote continues: shlex reads it
+        cut = match.end()
+        yield match.group()
+    if plain == len(command):
+        return
+    lexer = shlex.shlex(command[cut:], posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""  # a comment is not modelled: ``#`` is a word
-    words: List[str] = []
-    try:
-        for word in lexer:
-            words.append(word)
-    except ValueError:  # an unclosed quote: the words before it stand
-        pass
-    return words
+    yield from lexer
+
+
+class _Words:
+    """A command's ``shlex`` words, read on demand: the head is near the
+    start and a heredoc body can be most of the command, so the words past
+    the head are never tokenized. A quote shlex cannot close ends the words
+    there."""
+
+    _END = object()
+
+    def __init__(self, command: str) -> None:
+        command = command.replace("\n", ";")
+        while _SUBSTITUTION.search(command):
+            command = _SUBSTITUTION.sub("$_", command)
+        self._lexer = _lex(command)
+        self._next = None  # type: object
+
+    def first(self) -> Optional[str]:
+        """The next word, or None past the last."""
+        if self._next is None:
+            try:
+                self._next = next(self._lexer)
+            except (StopIteration, ValueError):  # an unclosed quote: the words before it stand
+                self._next = self._END
+        return None if self._next is self._END else self._next  # type: ignore
+
+    def drop(self, n: int = 1) -> None:
+        for _ in range(n):
+            if self.first() is None:
+                return
+            self._next = None
+
+    def past(self, stop: Callable[[str], bool]) -> None:
+        """Drop through the first word ``stop`` accepts, or every word."""
+        while True:
+            word = self.first()
+            self.drop()
+            if word is None or stop(word):
+                return
 
 
 def bash_head(tool_input: dict) -> str:
-    words = _words(str(tool_input.get("command", "")))
-    while words:
-        word = words[0].rpartition("/")[2]  # every class is tested against the basename
-        if _ASSIGNMENT.match(words[0]) or word in RESERVED or _separator(word):  # ``A=/x`` is one word
-            del words[0]
+    words = _Words(str(tool_input.get("command", "")))
+    while True:
+        whole = words.first()
+        if whole is None:
+            return OTHER
+        word = whole.rpartition("/")[2]  # every class is tested against the basename
+        if _ASSIGNMENT.match(whole) or word in RESERVED or _separator(word):  # ``A=/x`` is one word
+            words.drop()
         elif word in WRAPPERS:
-            del words[0]
-            while words and words[0].startswith("-"):
-                del words[:2 if words[0] in VALUED.get(word, ()) else 1]
-            del words[:OPERANDS.get(word, 0)]
+            words.drop()
+            while (words.first() or "").startswith("-"):
+                words.drop(2 if words.first() in VALUED.get(word, ()) else 1)
+            words.drop(OPERANDS.get(word, 0))
         elif word in KEYWORDS:
             for opener in KEYWORDS[word]:
-                del words[:_past(words, lambda w: w == opener)]
+                words.past(lambda w, opener=opener: w == opener)
         elif word in TESTS:
-            del words[:_past(words, lambda w: w == TESTS[word])]
+            words.past(lambda w: w == TESTS[word])
         elif word in NO_OUTPUT:
-            del words[:_past(words, _separator)]
+            words.past(_separator)
         else:
             return _guard(word)
-    return OTHER
 
 
 def extension_head(tool_input: dict) -> str:
