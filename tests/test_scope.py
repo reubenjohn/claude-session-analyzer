@@ -33,7 +33,7 @@ def test_a_fork_whose_parent_was_read_but_not_its_branch_call_says_so(tmp_path):
     assert query.orphan_forks(facts, facts) == (0, 1)
     assert query.orphan_forks([f for f in facts if schema.SUBAGENT_DIM in f.dims], facts) == (0, 1)  # read, not in view
     found = "1 fork whose %s: %s" % (scope.ORPHANED[1][0], scope.ORPHAN[0])
-    assert _scope(root)[-1].strip() == found and not any(scope.ORPHANED[0][0] in l for l in _scope(root))
+    assert _scope(root)[-1].endswith(found) and not any(scope.ORPHANED[0][0] in l for l in _scope(root))
 
 
 def test_a_fork_whose_parent_session_was_never_read_is_missing_its_parent(tmp_path):
@@ -41,7 +41,7 @@ def test_a_fork_whose_parent_session_was_never_read_is_missing_its_parent(tmp_pa
     facts = fx.load_facts(root)[1]
     assert fx.FORK_PARENT not in {f.dims.get(schema.SESSION_DIM) for f in facts}  # truly absent
     assert query.orphan_forks(facts, facts) == (1, 0)
-    assert _scope(root)[-1].strip() == "1 fork whose %s: %s" % (scope.ORPHANED[0][0], scope.ORPHAN[0])
+    assert _scope(root)[-1].endswith("1 fork whose %s: %s" % (scope.ORPHANED[0][0], scope.ORPHAN[0]))
     # its own session's main window read is not its parent: still missing, filtered out of view or not
     assert query.orphan_forks([f for f in facts if schema.SUBAGENT_DIM in f.dims], facts) == (1, 0)
 
@@ -50,7 +50,8 @@ def test_the_population_line_counts_the_unpriced_compactions(tmp_path):
     root = fx.window_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root))
     assert code == 0, err
-    assert "\n      2 compactions (%s not recorded): 1 began a new window, 1 ended their file\n" % scope.SUMMARY in out
+    assert "2 compactions: 1 began a window, 1 ended a file" in "\n".join(fx.sections(out)[0])  # after a line, or alone
+    assert scope.SUMMARY not in out and scope.SUMMARY in " ".join(fx.run_cli("context", "--root", str(root), "-v")[1].split())
     assert "\nin view: %d windows%s, " % (len(fx.W_FINALS), glossary.MARKER) in out  # marked where counted
     code, out, err = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path / "plain")))
     assert code == 0, err

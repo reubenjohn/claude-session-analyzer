@@ -144,11 +144,7 @@ def matrix():
 SCREENS = [(corpus, args) for corpus in ("fixture", "wide", "realistic", "huge", "triggers", LONG) for args in matrix()]
 
 
-OVER = pytest.mark.xfail(strict=True, reason="every trigger at once: 55 lines; reported, budget not raised")
-
-
-@pytest.mark.parametrize("corpus,view", [(c, v) for c in ("fixture", "realistic", "huge") for v in grammar.VIEWS] + [
-    ("triggers", SPEND), pytest.param("triggers", CONTEXT, marks=OVER)])
+@pytest.mark.parametrize("corpus,view", [(c, v) for c in ("fixture", "realistic", "huge", "triggers") for v in grammar.VIEWS])
 def test_the_default_screen_stays_within_its_budget(homes, corpus, view):
     """On the fixture and on a corpus shaped like a real week: the gate
     measures what users see, not only a thin fixture."""

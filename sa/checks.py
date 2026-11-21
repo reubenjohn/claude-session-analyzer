@@ -134,11 +134,10 @@ def _material(sel: Selection, more: Optional[Callable[[str], str]], said: bool =
             held[cause] = held.get(cause, 0) + f.metrics.get(schema.CONTEXT_HELD, 0)
     base = sum(m for c, m in held.items() if c != schema.SHRINK)
     shrink = held.get(schema.SHRINK, 0) / base if base else 0
-    if abs(shrink) >= SHRINK_MATERIAL and more:
-        lines.append("%s%s: %s of the average call over all %s" % (
-            INDENT, schema.SHRINK, tables.pct(shrink), count(sel.calls, "call")))
-        lines += [style.tag(line, style.WARN) for line in tables.command_lines("%s! %s beyond -%.0f%%: " % (
-            INDENT, schema.SHRINK, 100 * SHRINK_MATERIAL), more(schema.SHRINK))]
+    if abs(shrink) >= SHRINK_MATERIAL and more:  # one line: the share, its threshold, what shows it
+        lines += [style.tag(line, style.WARN) for line in tables.command_lines(
+            "%s! %s %s of the average call, beyond -%.0f%%: " % (INDENT, schema.SHRINK, tables.pct(shrink),
+                                                               100 * SHRINK_MATERIAL), more(schema.SHRINK))]
     return lines
 
 

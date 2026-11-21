@@ -19,7 +19,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     loaded, facts = fx.load_facts(root)
     code, out, err = fx.run_cli("context", "--root", str(root))
     assert code == 0, err
-    (read, kept, orphan), answer = fx.sections(fx.joined(out))[:2]  # a long root: its own line
+    (read, kept), answer = fx.sections(fx.joined(out))[:2]  # a long root: its own line
     first = fx.headline(out)
     # D-PER-CALL: every figure is what the average call held. starting_context
     # is the largest cause but cause is no lever: it is the starting context,
@@ -38,9 +38,9 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
         schema.STARTING_CONTEXT, re.escape(render.GLOSSES[schema.STARTING_CONTEXT])), out, re.M)
     assert read == "read: %d files from the last 7d (default) under %s; 1 with no call" % (
         len(loaded.files), root)  # nothing skipped or duplicated: nothing said; the empty file is no window
-    assert kept == "in view: 3 windows%s, %d %s%s" % (
-        glossary.MARKER, sum(f.kind == INCREMENT for f in facts), schema.PLURAL[INCREMENT], glossary.MARKER)
-    assert orphan == " " * len("in view: ") + "1 fork whose parent is missing: its copy counts as its own"
+    assert kept == "in view: 3 windows%s, %d %s%s; %s" % (  # a note after the line it fits on
+        glossary.MARKER, sum(f.kind == INCREMENT for f in facts), schema.PLURAL[INCREMENT], glossary.MARKER,
+        "1 fork whose parent is missing: its copy counts as its own")
     rooted = [line for line in fx.joined(out).splitlines() if str(root) in line]  # locators are root-relative
     assert rooted[0] == read and len(rooted) > 1  # every command keeps --root, wrapped to the line budget
     assert all(l.lstrip().startswith((grammar.PROG, render.NEXT, "--root", "!", tables.EVERY_PART))

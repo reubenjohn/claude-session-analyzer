@@ -238,7 +238,7 @@ def test_a_marked_fork_without_its_parent_is_counted_and_named_on_the_scope(tmp_
     assert query.orphan_forks(facts, facts) == (1, 0) and not [f for f in facts if f.dims.get(schema.CAUSE_DIM) == schema.INHERITED]
     code, out, err = fx.run_cli("context", "--root", str(root))
     assert code == 0, err
-    assert fx.sections(out)[0][-1] == " " * len("in view: ") + warning
+    assert fx.sections(out)[0][-1].endswith("; " + warning)  # after the in-view line, which has room
     unmarked = fx.load_facts(_fork_alone(tmp_path / "bare", False))[1]  # the limitation: no mark, no fork
     assert {f.dims[schema.STARTED_BY_DIM] for f in unmarked} == {schema.SUBAGENT_START}
     whole = fx.window_corpus(tmp_path / "whole")  # vacuity guard: with its parent, no warning

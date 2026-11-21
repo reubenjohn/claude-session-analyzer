@@ -98,7 +98,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
     else:
         closing, worked = checks.spend(sel, [t for t, _ in shown])
     lines, terms = notes.footnote(above + closing)
-    figures = notes.figures(view, sel, shown, by == facts_by, names)
+    figures = notes.figures(view, sel, shown, by == facts_by, names) + scope.explained(loaded)
     block = notes.block(figures, terms, catch_alls,
                         "%s=%s" % (schema.WINDOW_DIM, schema.window_value(sel.facts[0].window)) if sel.facts else "")
     catch_alls = [d for d in catch_alls if schema.RESIDUAL_NOTES.get(d, ("", []))[1]]  # a case list to tell
