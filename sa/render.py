@@ -182,8 +182,9 @@ def next_step(view: View, sel: Selection, by: Optional[str], inv: grammar.Invoca
     """Under the headline, the path's next step as a command that pastes
     and runs, the current pins kept, motivated by what the screen shows: the
     pin of the headline's own walk (the top value of the first lever left
-    open: the top tool, then within a pinned tool its top command), or the
-    facts (``by change``) once none is open; on the facts, the window
+    open: the top tool, then within a pinned tool its top command; its
+    catch-all's pin, ``'tool=no tool'``, where that outweighs the top row and
+    no cause table prints: the catch-all is then one cause's), or the facts (``by change``) once none is open; on the facts, the window
     printed first, while several print; none when there is nothing to show."""
     carrier = schema.metric(view.metric).carrier
     facts_by = grammar.FACTS[inv.view]
@@ -197,11 +198,17 @@ def next_step(view: View, sel: Selection, by: Optional[str], inv: grammar.Invoca
         top = max({f.window for f in carried}, key=lambda k: sum(
             abs(f.metrics[view.metric]) for f in carried if f.window == k))  # as ``leaves`` orders them
         add = [(schema.WINDOW_DIM, schema.window_value(top))]
+    one_cause = schema.CAUSE_DIM in schema.KIND_DIMENSIONS[carrier] and not levers.open_dims(
+        sel, (schema.CAUSE_DIM,), carrier)  # no cause table: a catch-all is that one cause's own
     for dim in levers.open_dims(sel, view.levers, carrier) if not add else ():
-        top = next((r for r in query.group(sel.facts, dim, view.metric, sel.calls).rows
-                    if r.kind == query.REGULAR), None)
-        if top is not None:
+        rows = query.group(sel.facts, dim, view.metric, sel.calls).rows
+        top = next((r for r in rows if r.kind == query.REGULAR), None)
+        rest = next((r for r in rows if r.kind == query.RESIDUAL), None)
+        if top is not None and one_cause and rest is not None and rest.mass > top.mass:
+            add = [(dim, schema.residual_label(dim))]  # where the mass is: the catch-all's own pin
+        elif top is not None:
             add = [(dim, tables.value(dim, top.value, names))]
+        if add:
             break
     return _command(tables.command_lines(NEXT, inv.command(by=facts_by if by == facts_by or not add else None,
                                                            add=add)))

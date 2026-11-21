@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 import fixtures as fx
-from sa import cli, glossary, grammar, headline, schema, tables
+from sa import cli, glossary, grammar, headline, render, schema, tables
 
 CONTEXT, SPEND = grammar.VIEWS[1], grammar.VIEWS[0]
 
@@ -110,3 +110,26 @@ def test_a_headline_wraps_after_a_clause_never_between_a_number_and_its_noun():
     assert len(lines) > 1 and len(text) > tables.WIDTH  # vacuity guard: it wraps
     assert all(line.endswith(",") for line in lines[:-1]) and lines[-1].strip() == population, lines
     assert all(len(line) < tables.WIDTH for line in lines)
+
+
+
+def test_the_next_step_goes_where_the_mass_is_a_catch_all_of_one_cause():
+    """With one cause in view (no cause table), a lever whose catch-all
+    outweighs its top row is followed into the catch-all; with several, the
+    cause table's rows are that catch-all's parts: the top row, still."""
+    metric = cli.VIEWS["context"].metric
+
+    def fact(cause, tool, mass):
+        return schema.Fact(schema.INCREMENT, dict({schema.CAUSE_DIM: cause}, **{schema.TOOL_DIM: tool} if tool else {}),
+                           {metric: mass}, None, {}, None)
+
+    def step(causes):
+        facts = [fact(causes[0], "Bash", 10), fact(causes[0], "Read", 5), fact(causes[-1], None, 30)]
+        pins = ((schema.CAUSE_DIM, causes[0]),) * (len(set(causes)) == 1)
+        sel = SimpleNamespace(facts=facts, where=list(pins), drill=list(pins), calls=1)
+        inv = grammar.Invocation(CONTEXT, pins)
+        return render.next_step(cli.VIEWS["context"], sel, None, inv), inv
+    lines, inv = step([schema.AMBIGUOUS])
+    assert lines == [render.NEXT + inv.command(add=[(schema.TOOL_DIM, schema.residual_label(schema.TOOL_DIM))])]
+    lines, inv = step([schema.TOOL_RESULT, schema.STARTING_CONTEXT])  # vacuity guard: the same mass, two causes
+    assert lines == [render.NEXT + inv.command(add=[(schema.TOOL_DIM, "Bash")])]
