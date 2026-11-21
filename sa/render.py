@@ -120,7 +120,7 @@ def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Coun
     own average size (``tables.AVG_CALL``, a mean: never summed), which the
     row's part of the average is not (spend prints none: a size is no cost); for any other table, None,
     which counts its carrier, or in a per-call view none, ``[]``: a part of
-    the average needs no count to be recomputed. One window a row: no windows column."""
+    the average needs no count to be recomputed."""
     per_call = schema.metric(metric).aggregation == schema.PER_CALL
     if dim not in schema.WINDOW_DIMENSIONS:
         return [] if per_call else None
@@ -132,8 +132,8 @@ def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Coun
             keys.add(f.window)
             calls += [f] if f.kind == schema.CALL else []
     windows = {v: len(k) for v, (k, _) in per.items()}
-    return [("windows", windows)] * any(n > 1 for v, n in windows.items() if v is not None) + [  # 1 a row: none
-            (schema.PLURAL[schema.CALL], {v: len(c) for v, (_, c) in per.items()})] + [
+    return [("windows", windows), (  # every window table, one column set, one window a row too
+            schema.PLURAL[schema.CALL], {v: len(c) for v, (_, c) in per.items()})] + [
             (tables.AVG_CALL, {v: query.mean(c, schema.CONTEXT_TOKENS)[0] for v, (_, c) in per.items()})] * per_call
 
 

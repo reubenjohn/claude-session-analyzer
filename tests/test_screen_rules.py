@@ -49,15 +49,15 @@ def _header(out, dim):
     return next(line for line in out.splitlines() if line.startswith("%s %s " % (grammar.BY, dim))).split()[2:]
 
 
-@pytest.mark.parametrize("dim", [d for d in schema.WINDOW_DIMENSIONS if d != schema.WINDOW_DIM])
+@pytest.mark.parametrize("dim", schema.WINDOW_DIMENSIONS)
 def test_a_window_table_counts_the_same_columns_in_both_views(root, dim):
-    """Its windows (where a row holds more than one) and calls; context
-    adds its mean ``avg call``, spend prints no size: a size is no cost."""
+    """Its windows (on every window table, one window a row too: round 6)
+    and calls; context adds its mean ``avg call``, spend prints no size."""
     context = _header(ok(root, CONTEXT, grammar.BY, dim), dim)
     spend = _header(ok(root, SPEND, grammar.BY, dim), dim)
     count = [c for c in context if c not in (glossary.printed(schema.CONTEXT_HELD).split() + ["avg", "call"])]
     assert count == [c for c in spend if c != glossary.printed(schema.SPEND)], (context, spend)
-    assert "windows" in _header(ok(root, SPEND, grammar.BY, schema.PROJECT_DIM), schema.PROJECT_DIM)  # vacuity guard
+    assert "windows" in context and "windows" in spend
 
 
 def test_a_table_whose_rows_print_a_share_names_it_and_its_check_names_what_prints(root):

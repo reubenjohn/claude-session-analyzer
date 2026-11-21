@@ -74,10 +74,10 @@ a row: whole windows; part of avg: all they held ÷ all calls, before shrink; av
 
 <!-- example: spend by subagent | by subagent -->
 ```
-by subagent    spend  calls  share
-agent-fake1      988      7    0.6%
-main         176,976     14   99.4%
-= 100%       177,965     21  shares' base: the rows above
+by subagent    spend  windows  calls  share
+agent-fake1      988        1      7    0.6%
+main         176,976        2     14   99.4%
+= 100%       177,965        3     21  shares' base: the rows above
 ```
 
 Spend weights cache reads 0.1x, writes 1.25x (5m) or 2x (1h); no

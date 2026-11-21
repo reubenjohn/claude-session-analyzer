@@ -121,7 +121,7 @@ def test_spend_prints_totals_over_the_selection_and_the_largest_call(tmp_path):
         assert re.search(r"%s \S%s\s+[\d,]+  = [\d,]+ \S %s$" % (glossary.printed(name), weight, weight), line), line
     assert re.match(r"^  = %s\s+%s  %s" % (fx.printed(SPEND.metric), total, tables.OK_MARK), equation[-1]), equation
     assert "\nin view where project=proj-a: 2 windows%s, 14 calls\n" % glossary.MARKER in out  # spend reads calls only
-    assert re.search(r"^by %s\s+%s\s+%s\s+share$"
+    assert re.search(r"^by %s\s+%s\s+windows\s+%s\s+share$"
                      % (schema.SUBAGENT_DIM, fx.printed(SPEND.metric), fx.count_column(SPEND.metric)),
                      out, re.M)
     assert fx.count_column(SPEND.metric) != fx.count_column(CONTEXT.metric)  # each view names its carrier
@@ -136,7 +136,7 @@ def test_main_windows_carry_no_agent_and_land_in_the_residual_row(tmp_path):
     assert code == 0, err
     assert re.search(r"; largest %s [\d,]+ agent-fake1$"  # the one subagent, beside a 200K+ window
                      % schema.SUBAGENT_DIM, fx.headline(out))
-    assert re.search(r"^%s\s+[\d,]+\s+14\s+[\d.]+%%(  |$)" % re.escape(schema.residual_label(schema.SUBAGENT_DIM)),
+    assert re.search(r"^%s\s+[\d,]+\s+\d+\s+14\s+[\d.]+%%(  |$)" % re.escape(schema.residual_label(schema.SUBAGENT_DIM)),
                      out, re.M)  # labelled by what its windows lack; a population: in the share base
     pinned = fx.run_cli("spend", "--root", str(root), "%s=%s" % (schema.SUBAGENT_DIM, schema.residual_label(
         schema.SUBAGENT_DIM)))  # the label as printed is typable input, unquoted
@@ -184,7 +184,7 @@ def test_a_subagent_prints_by_its_recorded_type_and_pins_by_either_name(tmp_path
     code, out, err = fx.run_cli("spend", "--root", str(root), "by", schema.SUBAGENT_DIM)
     assert code == 0, err
     assert fx.headline(out).endswith(" %s" % label)
-    assert re.search(r"^%s\s+[\d,]+\s+7\s" % label, out, re.M)
+    assert re.search(r"^%s\s+[\d,]+\s+1\s+7\s" % label, out, re.M)
     assert render.NEXT + grammar.run("spend", "%s=%s" % (schema.SUBAGENT_DIM, label)) in out
     pinned = [fx.run_cli("spend", "--root", str(root), "%s=%s" % (schema.SUBAGENT_DIM, v))
               for v in (label, "agent-fake1")]
