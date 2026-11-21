@@ -1,13 +1,9 @@
 # session-analyzer v2 — decision log
 
-Superseded rows: `DECISION_LOG_HISTORY.md` (`_HISTORY`). Moved, in force:
-`DECISION_LOG_HISTORY_2.md` (D-MEAN-CONTEXT, D-PEAK-BAND, D-MISSING-PARENT, D-READ-CACHE, phases 2-3). Open work: Filed.
-
-## Sources — folded here, deleted 2026-11-16
-
-Two design proposals, a competition and the owner's feedback, each
-mapped to its rulings with its evidence: `git show
-41ca90c:references/DECISION_LOG.md`; the files: `git show 048b3ff:references/<file>`.
+Superseded rows: `DECISION_LOG_HISTORY.md` (`_HISTORY`), which also holds rows moved
+in force (D-MEAN-CONTEXT, D-PEAK-BAND, D-MISSING-PARENT, D-READ-CACHE, phases 2-3, UX
+rounds 1-2). Open work: Filed. The sources folded here (two design proposals, a
+competition, the owner's feedback): `git show 41ca90c:references/DECISION_LOG.md`.
 
 ## Rulings — 2026-09-30
 
@@ -289,30 +285,6 @@ a window filter that keeps fewer calls says `over 63 of 378 calls`. The
 growth line drops `before shrink`; shrink's entry says it plainly. No
 engine change, no budget raised: every screen fits its cap.
 
-**Round 1 (blind-newcomer review, 2026-11-20; display only, no figure
-moved).** A pin is named once, on the in-view line (the headline's
-`where` goes). The `!` share of growth is the VIEW's (amends
-D-AMBIGUOUS-OF-GROWTH's "whole windows" for that line; a cause pin's
-headline keeps them). D-TWO-PARTS: one leftover part is named, never
-`1 more`; a table never folds one row. A one-part composite equal to its
-row is omitted. D-SAME-FIGURE's parts read `= with a tool: tool_result N
-+ ambiguous M`. A catch-all's parts go under it, then `each part:` its
-pin. A label too wide for its figures prints on its own line. `growth`'s
-unprinted entry is deleted.
-
-**Round 2 (same review, 2026-11-20; display only, no figure moved).**
-Amends round 1: a catch-all of one part prints it (it says what the row
-is), unless a filter names that part. A sum's part that is no figure of
-its own (a fold, spend's `rows`, the price terms) prints as the whole less
-the other parts, so that sum adds up as printed; every other part keeps
-its own rounding, the figure its pin prints (D-SAME-FIGURE), so such a sum
-can miss by rounding (a test bounds it). OPEN for the owner: exact sums
-everywhere vs the same figure on every screen. Nothing in view: no figure,
-no ✓, the next step widens `--since`. A window table says its rows are
-whole windows; facts' headers name the same dimensions; a call row
-carries its priced tokens. The glossary holds only what prints (a test);
-`View.notes` folds into spend's entry. `growth` reads `growth after start`.
-
 **Round 3 (same review, 2026-11-21; display and parsing only, no figure
 moved).** One leniency rule (`grammar.match`): a value is its printed
 form, with or without its `*`, or the one form equal to it case aside; a
@@ -323,6 +295,21 @@ measured zero; AGENTS already said so), checked in the order typed.
 the user typed, wider than a line prints whole on a line of its own, the
 one line past 100 columns; broken, it neither opens nor pastes.
 
+**Round 4 (same review, 2026-11-21; display only, no figure moved).**
+Amends rounds 1-2 (`_HISTORY`): with the cause table on screen a
+catch-all is one line, its one part or else its pin beside it (the cause
+rows are its parts); without it, its parts go under it. The shrink row
+and `= average call` close the first table, once a screen. A per-call
+summary table has no count column (window tables keep theirs). A
+population's one-part composite (`main = session_start`) goes; a
+remainder's (`no command = ambiguous`) stays. The headline spells
+`starting_context` as its row. A read note follows the line it fits on;
+the compactions' and duplicates' why is in `-v`; the shrink trigger is one
+line. `-v`: `peak` its own entry (`glossary.AFTER`), `calls held` its own
+figure, glosses plain. `cause=starting_context` says its lever. A
+subagent's window row names its subagent. `~` only at a word's start.
+The trigger-heavy default `context` fits 46 lines; no budget raised.
+
 ## Filed, not built (re-checked 2026-11-16)
 
 - Project names print encoded (`~-work-proj3`), not as paths.
@@ -331,10 +318,8 @@ one line past 100 columns; broken, it neither opens nor pastes.
 - Fork / compaction / replay counts are small (10 / 9 / 0): re-measure
   before pinning; D-INHERITED-HELD's exact expansion is unmeasured since
   D-ONE-SWEEP (`expand`, git 048b3ff).
-- Every trigger at once (`corpora.triggers`): default `context` is 55
-  lines, over 46 (strict xfail); budget not raised, for the owner.
-- Headroom: `sa/sweep.py`, `query.py`, `render.py` and `tables.py` sit near
-  the 15,000-byte cap.
+- Headroom: `sa/sweep.py`, `query.py`, `tables.py`, `headline.py`,
+  `grammar.py` and `render.py` sit within 1KB of the 15,000-byte cap.
 
 **D-DOC-CAPS.** Owner-authorized 2026-11-20: README 5,000 -> 6,000,
 SKILL.md 6,000 -> 7,000, AGENTS.md 7,000 -> 9,000 bytes; each was within

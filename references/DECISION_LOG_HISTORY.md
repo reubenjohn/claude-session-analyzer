@@ -1,32 +1,9 @@
 # session-analyzer v2 — decision log history: rows moved verbatim out of
 `DECISION_LOG.md`, and what each superseded proposal was. The proposals
-themselves are in git (`git show 048b3ff:references/<file>`).
+themselves are in git (`git show 048b3ff:references/<file>`); the Phase 3 rows
+(D-ENGINE, R1-R6, P1-P9) as proposed: `git show bca307a:references/DECISION_LOG_HISTORY.md`.
 
-## Phase 3 synthesis — the rows as proposed (history)
-
-The Phase 3 synthesis's numbered rows and their 2026-09-30 ruling; the
-discussions as proposed: `git show 048b3ff:references/DECISION_LOG_HISTORY.md`.
-
-| id | choice | status |
-|---|---|---|
-| D-ENGINE | Retire the ported ranking engine | RULED |
-| R1 | Carrier of attributed mass (ENGINE_CONTRACT §5) | RULED |
-| R2 | §6 file=lane re-tag + continuation-head probe | SUPERSEDED (D-CONTEXT-WINDOW) |
-| R3 | Misfile-lens re-tag batch (9 verdicts) | RECORD-ONLY |
-| R4 | Bless 94.98%/~5% headline over ~77%/~23% | RULED (neither) |
-| R5 | `tool_input_head` normalization rule (privacy) | RULED |
-| R6 | `sa_schema.py` import surface (allowlist vs strip) | MOOT |
-| P1 | METRICS single declaration (B graft) | RULED |
-| P2 | Shrink's home: exclude from `context` preset | MOOT |
-| P3 | Residual-aware `top_key` rendering | MOOT |
-| P4 | `cause.candidates` → evidence + `candidate_count` | RULED |
-| P5 | `lib_corpus.py` shared-parser tangent | RULED |
-| P6 | Usage-less call: keep ported 0-without-advancing | RULED |
-| P7 | Keep v1's untouched [OPEN] engine choices | MOOT |
-| P8 | Schema rules: depth-2 nesting, one lane home | MOOT |
-| P9 | Presets-as-data; computed denominators | RULED |
-
-## Rows moved from `DECISION_LOG.md`, 2026-11-15 (verbatim)
+## Rows moved from `DECISION_LOG.md`, 2026-11-15
 
 **R2 — window model.** RULED: a window is a file in build v1. The opus second
 opinion had proposed a parentUuid-chain window model pending a probe; the
@@ -97,7 +74,7 @@ or value, a dimension the carrier never has, a value no fact carries) and
 the library's error as exit 2; the fork evidence keys and `candidates`
 are declared once in `schema`.
 
-## Rows moved from `DECISION_LOG.md` (verbatim; formerly `DECISION_LOG_HISTORY_2.md`)
+## Rows moved (verbatim; formerly `DECISION_LOG_HISTORY_2.md`)
 
 **R5-BUILTINS — output-less shell builtins are skipped like keywords.**
 RULED 2026-10-01, closing R5-BASENAME's logged gap: a loop body that opens
@@ -180,7 +157,7 @@ Same pass: `cd` joined `BUILTINS` in place of its own branch (`cd -P /x
 done`); `query.Selection` dropped the CLI's root, since and corpus,
 which `cli` now hands to `render.population`.
 
-## Rows moved from `DECISION_LOG.md`, 2026-11-16 (verbatim)
+## Rows moved from `DECISION_LOG.md`, 2026-11-16
 
 **R5 — `tool_input_head` normalization.** RULED: option (a) with a mechanical
 guard. Bash head = first token after stripping leading `VAR=value`
@@ -224,7 +201,7 @@ clause each. The per-table `∅ by X` lines go; `sa explain unassigned`
 gives each table's cases. `--where` never took `∅` as a value, nor
 takes `unassigned`. Amends D-PLAIN-TERMS' markers; no second opinion yet.
 
-## Rows moved from `DECISION_LOG.md`, 2026-11-16, per call (verbatim)
+## Rows moved from `DECISION_LOG.md`, 2026-11-16, per call
 
 **D-SPEND-BY-INCREMENT — spend cannot leave the window.** DEFERRED. Call
 facts carry only window dimensions, so `sa spend` cannot say what put the
@@ -274,7 +251,7 @@ fact shape stays `{attributes, metrics, locator}` so `lib_drill.py` can be
 re-attached if dimensions multiply. `sa/usage.py` keeps the ported function
 bodies; it carries the measured corrections (D-USAGE-DOCSTRINGS).
 
-## Rows moved from `DECISION_LOG.md`, 2026-11-16, phase 2 (verbatim)
+## Rows moved from `DECISION_LOG.md`, 2026-11-16, phase 2
 
 **D-AGENT-DIM — a main window carries no `subagent`.** RULED 2026-10-01.
 Only a subagent's window carries `subagent` (its `agentId`); main windows
@@ -301,3 +278,29 @@ file (`SourceFile.usages`). Measured basis (live local corpus,
 2026-10-01): 1 of ~888 live calls, 15,240 input-side base-token
 equivalents; it scales with fork fan-out. Pinned by a fixture of a main
 file and a fork sharing one `message.id` under different uuids.
+
+## Moved 2026-11-21: UX rounds 1-2 (verbatim; in force, as round 4 amends)
+
+**Round 1 (blind-newcomer review, 2026-11-20; display only, no figure
+moved).** A pin is named once, on the in-view line (the headline's
+`where` goes). The `!` share of growth is the VIEW's (amends
+D-AMBIGUOUS-OF-GROWTH's "whole windows" for that line; a cause pin's
+headline keeps them). D-TWO-PARTS: one leftover part is named, never
+`1 more`; a table never folds one row. A one-part composite equal to its
+row is omitted. D-SAME-FIGURE's parts read `= with a tool: tool_result N
++ ambiguous M`. A catch-all's parts go under it, then `each part:` its
+pin. A label too wide for its figures prints on its own line. `growth`'s
+unprinted entry is deleted.
+
+**Round 2 (same review, 2026-11-20; display only, no figure moved).**
+Amends round 1: a catch-all of one part prints it (it says what the row
+is), unless a filter names that part. A sum's part that is no figure of
+its own (a fold, spend's `rows`, the price terms) prints as the whole less
+the other parts, so that sum adds up as printed; every other part keeps
+its own rounding, the figure its pin prints (D-SAME-FIGURE), so such a sum
+can miss by rounding (a test bounds it). OPEN for the owner: exact sums
+everywhere vs the same figure on every screen. Nothing in view: no figure,
+no ✓, the next step widens `--since`. A window table says its rows are
+whole windows; facts' headers name the same dimensions; a call row
+carries its priced tokens. The glossary holds only what prints (a test);
+`View.notes` folds into spend's entry. `growth` reads `growth after start`.
