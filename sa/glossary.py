@@ -13,7 +13,7 @@ from typing import Dict, NamedTuple
 from . import schema
 from .schema import SchemaError
 
-GROWTH = "growth"  # the headline's line for what the windows added after their start: plain, no entry
+GROWTH = "growth after start"  # the headline's line for what the windows added after their first call: plain, no entry
 AVERAGE = "average_context_per_call"  # the headline's level: what a call held, averaged
 AVG_CALL = "avg_call"  # a window row's own average call size, beside its part of the average
 # D-NO-VERDICT: where to start, in plain words; no measured rot threshold exists, so no number.

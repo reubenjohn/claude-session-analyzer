@@ -110,7 +110,7 @@ def test_headline_refines_the_top_tool_by_the_head_within_it_and_names_a_larger_
     assert heads == [("Read:py", 50), ("Bash:ls", 45), ("Bash:make", 20)]  # guard: the masses
     code, out, err = fx.run_cli("context", "--root", str(root))
     assert code == 0, err
-    assert fx.headline(out).endswith("; growth 115 10.3%% largest: Bash 65, of which Bash:ls 45; top %s Read:py 50" % HEAD)
+    assert fx.headline(out).endswith("; %s 115 10.3%% largest: Bash 65, of which Bash:ls 45; top %s Read:py 50" % (glossary.GROWTH, HEAD))
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=Bash" % TOOL)
     assert code == 0, err
     assert fx.headline(out).endswith(" in 1 window; largest %s 45 Bash:ls" % HEAD)

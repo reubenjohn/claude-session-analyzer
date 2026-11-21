@@ -74,7 +74,8 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                         schema.SHRINK: GLOSSES[schema.SHRINK]} if total else None,
                     pin=inv.command(add=[(dim, schema.residual_label(dim))]),
                     base_parts=notes.base_parts(sel, dim, view.metric)) + (
-                    [WHOLE_WINDOWS] if counts and sel.drill else []) + [""]
+                    [WHOLE_WINDOWS if sel.drill else WINDOW_ROWS] * any(n == tables.AVG_CALL for n, _ in counts or ())
+                    ) + [""]
         ways = notes.also_by(sel, view, spec.carrier, printed, inv)
     # the glosses beside their commands align; one that goes under its command sets no column
     pad = max([len(c) for c, g in ways if len(c) + 2 + len(g) <= tables.WIDTH]
@@ -131,8 +132,10 @@ def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Coun
             (tables.AVG_CALL, {v: query.mean(c, schema.CONTEXT_TOKENS)[0] for v, (_, c) in per.items()})] * per_call
 
 
-# Under a drill, a window row's counts are of whole windows: those with a change the pins kept.
+# Under a window table with an avg call, what each figure is over: a row's counts are of whole
+# windows (under a drill, those with a change the pins kept); its part of avg is over every call.
 WHOLE_WINDOWS = "windows, calls, avg call: of whole windows with a matching change; part of avg ÷ all calls"
+WINDOW_ROWS = "a row: whole windows; part of avg: all they held ÷ all calls, before shrink; avg call ÷ its calls"
 NEXT = "→ next: "
 
 

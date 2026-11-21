@@ -74,6 +74,20 @@ def test_under_a_drill_the_peak_counts_say_they_are_whole_windows(tmp_path):
     assert render.WHOLE_WINDOWS not in fx.run_cli("context", "--root", str(root), "by", PEAK)[1]  # guard
 
 
+def test_every_window_table_with_an_avg_call_says_what_each_figure_is_over(tmp_path):
+    """A row's part of avg is over every call, its avg call over its own:
+    each such table says so under it, once; a table with no avg call
+    (spend's, a cause's) prints no such line."""
+    root = fx.cli_corpus(tmp_path)
+    for view in ("context", "spend"):
+        for dim in schema.WINDOW_DIMENSIONS:
+            out = fx.run_cli(view, "--root", str(root), "by", dim)[1]
+            has = re.search(r"^by %s .*  %s  " % (dim, tables.AVG_CALL), out, re.M) is not None
+            assert out.count(render.WINDOW_ROWS) == has, (view, dim, out)
+            assert has is (view == "context"), (view, dim)  # vacuity guard: context's print it, spend's none
+    assert render.WINDOW_ROWS not in fx.run_cli("context", "--root", str(root), "by", schema.CAUSE_DIM)[1]
+
+
 def _cells(line):
     return re.split(r"\s{2,}", line.strip())
 
