@@ -135,7 +135,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                              "e.g. " + inv._replace(pins=((dim, whole),)).command())
         for dim, text in args.pins:
             present = query.values(forest, dim, view.metric)
-            value, shown = refusal.resolve(dim, text, args.view, present, names)
+            value, shown = refusal.resolve(dim, text, args.view, present, names, args.since_text == grammar.ALL)
             if (dim, value) in where:  # the same pin twice is one pin, echoed once
                 continue
             where.append((dim, value))

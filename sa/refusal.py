@@ -77,7 +77,7 @@ def bare(word: str, view: str, lever: str, values: Dict[str, List[str]]) -> Usag
 
 
 def resolve(dim: str, text: str, view: str, present: List[str],
-            names: Optional[Dict[str, str]] = None) -> Tuple[Optional[str], str]:
+            names: Optional[Dict[str, str]] = None, widest: bool = False) -> Tuple[Optional[str], str]:
     """A pin's value as the facts carry it (None: the catch-all row, the
     facts that lack ``dim``) and as the tables print it. ``present`` is
     every value of ``dim`` the view's facts carry. Read by ``grammar.match``
@@ -99,17 +99,31 @@ def resolve(dim: str, text: str, view: str, present: List[str],
     every = grammar.run(view, grammar.BY, dim)
     if dim in schema.VOCABULARY and grammar.match(text, schema.VOCABULARY[dim]) is None:
         raise UsageError(schema.unknown_value(dim, text), "every %s: %s" % (dim, every))
-    raise no_match(view, dim, text, [tables.value(dim, v, names) for v in present], every)
+    raise no_match(view, dim, text, [tables.value(dim, v, names) for v in present], every, widest=widest)
 
 
-def no_match(view: str, dim: str, text: str, printed: Sequence[str], every: str, given: bool = False) -> UsageError:
+def no_match(view: str, dim: str, text: str, printed: Sequence[str], every: str, given: bool = False,
+             widest: bool = False) -> UsageError:
     """The refusal of a pin no fact carries (``given`` the pins before it):
-    the nearest value as a pin, and the command listing every one."""
+    the nearest value as a pin, and the command listing every one; a
+    declared value no fact in view carries is said absent, never another
+    value's near miss (``--since all`` widens, unless ``widest``); a
+    subagent type alone, that a value is its type and id."""
+    carrier = schema.PLURAL[grammar.carrier(view)][:-1]
+    pin = grammar.quote("%s=%s" % (dim, text))
+    types = {p.rsplit(" ", 1)[0] for p in printed if " " in p} if dim == schema.SUBAGENT_DIM else set()
+    if grammar.match(text, sorted(types)) is not None:
+        return UsageError("%s is a type; a subagent adds its id, as by subagent prints it" % pin,
+                          "every %s: %s" % (dim, every))
+    if dim in schema.VOCABULARY and grammar.match(text, schema.VOCABULARY[dim]) is not None:  # declared: no near miss
+        return UsageError("no %s %s %s%s" % (carrier, "has" if given else "in view has", pin, (
+            " with the filters before it" if given else "" if widest else "; --since all reads every file")),
+            "every %s: %s" % (dim, every))
     lacking = text.lower() in ("", "none", "no", "-") and dim in schema.RESIDUAL_NOTES  # the catch-all
     near = [schema.residual_label(dim)] if lacking else difflib.get_close_matches(text, list(printed), 1, 0.5) or [
         p for p in printed if p.lower() == text.lower()][:1] or list(printed)[:1]
     return UsageError("no %s has %s%s%s" % (
-        schema.PLURAL[grammar.carrier(view)][:-1], grammar.quote("%s=%s" % (dim, text)),
+        carrier, pin,
         " with the filters before it" if given else "",
         "; nearest: %s" % grammar.quote("%s=%s" % (dim, near[0])) if near else "; none present"),
         "every %s: %s" % (dim, every))
@@ -154,4 +168,4 @@ def combined(error, where: List[Tuple[str, Optional[str]]], printed: List[Tuple[
             grammar.quote("%s=%s" % p) for p in before), error.dim), "every %s with %s: %s" % (
                 before[-1][0], grammar.quote("%s=%s" % pin), inv._replace(pins=(pin,)).command(by=before[-1][0])))
     every = inv._replace(pins=before).command(by=error.dim)
-    return no_match(inv.view, error.dim, value, shown, every, given=bool(before))
+    return no_match(inv.view, error.dim, value, shown, every, given=bool(before), widest=inv.since_text == grammar.ALL)

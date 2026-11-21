@@ -94,20 +94,24 @@ def test_a_value_no_fact_carries_is_refused_naming_the_values_present(tmp_path, 
     _answers(*fx.run_cli("context", "--root", str(root), *good))  # vacuity guard
 
 
-def test_a_declared_value_no_fact_carries_is_refused_naming_one_that_does(tmp_path):
+def test_a_declared_value_no_fact_carries_is_refused_as_absent_naming_where_the_values_are(tmp_path):
     """The batched corpus books one ambiguous increment, a several: the
     other declared reasons are present in no fact, a filter that would
-    print a confident zero, so it is refused like any value no fact carries
-    (AGENTS: exit 2, naming the nearest), and the nearest runs."""
+    print a confident zero, so it is refused (AGENTS: exit 2); round 8: as
+    absent from the view, how to widen it, and the table of every value,
+    which runs: never another value's near miss."""
     root = fe.batched_corpus(tmp_path)
     facts = fx.load_facts(root)[1]
     absent = [r for r in schema.REASONS if not query.select(facts, [(schema.REASON_DIM, r)])]
     assert absent and len(absent) < len(schema.REASONS)  # vacuity guard: one is carried
     for reason in absent:
         code, out, err = fx.run_cli("context", "--root", str(root), "%s=%s" % (schema.REASON_DIM, reason))
-        assert code == 2 and not out and "no change has %s=%s" % (schema.REASON_DIM, reason) in err, err
-        near = re.search(r"nearest: ([^;\s]+)", err).group(1)
-        _answers(*fx.run_cli("context", "--root", str(root), near))
+        assert code == 2 and not out and "no change in view has %s=%s" % (schema.REASON_DIM, reason) in err, err
+        assert "--since %s reads every file" % grammar.ALL in err and "nearest" not in err, err
+        every = err.split("every %s: " % schema.REASON_DIM)[1].split()[3:]  # ``python3 -m sa context by reason``
+        _answers(*fx.run_cli(*(every + ["--root", str(root)])))
+        code, _, err = fx.run_cli("context", "--root", str(root), "--since", grammar.ALL, "%s=%s" % (schema.REASON_DIM, reason))
+        assert code == 2 and "--since" not in err, err  # already the widest
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=bogus" % schema.REASON_DIM)
     assert code == 2 and not out and "unknown %s" % schema.REASON_DIM in err  # a typo: unknown
 

@@ -135,3 +135,13 @@ def test_a_reader_that_closes_early_ends_the_screen_quietly(home, args):
     err = done.stderr.read()
     assert done.wait() == run(home, *args)[0] == 0 and not err, err
     assert run(home, *args)[1]  # vacuity guard: the screen prints when read
+
+
+def test_a_subagent_type_alone_is_refused_as_a_type_never_a_near_miss(home):
+    """Round 8: ``subagent=general-purpose`` names a type, not a value;
+    the refusal says so and where the values are, and that command runs."""
+    label = next(v for v in printed(home, schema.SUBAGENT_DIM) if " " in v)  # vacuity guard: a type and an id
+    code, out, err = run(home, "spend", "%s=%s" % (schema.SUBAGENT_DIM, label.rsplit(" ", 1)[0]))
+    assert code == 2 and not out and " is a type" in err and "nearest" not in err, err
+    every = shlex.split(err.split("every %s: " % schema.SUBAGENT_DIM)[1])
+    assert run(home, *every[len(PROG.split()):])[0] == 0, err

@@ -116,7 +116,7 @@ HELP = """\
 usage: %(p)s spend|context [by DIM,...] [DIM=VALUE ...] [-v] [--since Nd|all]   v%(v)s
 
 Reads your Claude Code transcripts (default: ~/.claude/projects, files changed in the last 7 days;
-change with --root, --since) and shows what to cut, per call (one request to the model):
+change with --root, --since) and shows what to cut; a call is one request to the model:
   spend    to spend less: its input tokens weighted by price (tokens, not money; output not counted)
   context  so the model stays sharp, cost aside: how full an average call's context is,
            and what filled it
