@@ -2,10 +2,8 @@
 Legible: attention is the budget) and mechanical instances of principle 1
 (Learnable: whatever the output names is valid input, verbatim).
 
-Budgets, hard gates: the default ``context`` on the fixture corpus (46 lines,
-3,228 chars: D-OUTPUT-CAP, ``test_docs``), ``-h`` (25 lines), one term's
-``-v`` explanation (6 lines), an error (2 lines), any line (100 columns), and
-no line printed whatever is asked. P1: every suggested command runs, every
+Budgets, hard gates, as UX_PRINCIPLES' table states them, and no line
+printed whatever is asked; a command broken only where no line holds it. P1: every suggested command runs, every
 row label pins, every ``+N more`` command shows N more rows.
 
 Four corpora under throwaway HOMEs, so the root prints as ``~``: the
@@ -240,8 +238,8 @@ def test_every_line_fits_and_every_suggested_command_runs(homes, corpus, args):
 
 
 def test_the_screens_do_suggest_commands(homes):
-    """Vacuity guard for the test above: the matrix prints a ``→ next:`` and
-    a ``+N more`` command, and ``suggested`` finds them."""
+    """Vacuity guard for the test above (``→ next:`` and ``+N more``); a
+    command breaks only where no line holds it: under a long --root."""
     found, broken = [], set()
     for corpus, args in SCREENS:
         home, words = at(homes, corpus, args)
@@ -250,7 +248,7 @@ def test_the_screens_do_suggest_commands(homes):
         broken |= {corpus for line in out.splitlines() if line.endswith(" \\")}
     assert any(grammar.BY in shlex.split(c) for c in found) and any(
         grammar.BY not in shlex.split(c) for c in found), found
-    assert broken == {LONG}  # a command breaks only where no line holds it whole: a long --root
+    assert broken == {LONG}
 
 
 def test_no_line_prints_whatever_is_asked(homes):
