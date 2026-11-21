@@ -1,0 +1,72 @@
+"""One rule per kind of line, whatever the screen (UX_PRINCIPLES 2:
+values keep their typable names; 3: a share's base is visible): a value
+never takes a term's ``*``, a drill's headline names every change filter,
+a window table has one column set in both views, a header names the share
+its rows print, and a ``✓`` says a thing once."""
+import re
+from types import SimpleNamespace
+
+import pytest
+
+import fixtures as fx
+from sa import glossary, grammar, headline, schema, tables
+
+CONTEXT, SPEND = grammar.VIEWS[1], grammar.VIEWS[0]
+
+
+@pytest.fixture(scope="module")
+def root(tmp_path_factory):
+    return str(fx.every_corpus(tmp_path_factory.mktemp("rules")))
+
+
+def ok(root, *args):
+    code, out, err = fx.run_cli(*args, "--root", root)
+    assert code == 0, err
+    return out
+
+
+def test_a_catch_all_value_naming_a_term_takes_no_star(root):
+    label = schema.residual_label(schema.REASON_DIM)
+    assert any(glossary.printed(t) in label for t, e in glossary.GLOSSARY.items() if e.marked)  # vacuity guard
+    out = ok(root, CONTEXT, "%s=%s" % (schema.REASON_DIM, label))
+    assert label in out and label + glossary.MARKER not in out, out
+
+
+def test_a_drill_headline_names_every_change_filter(root):
+    """Each change filter's value, in the order typed; a command implies
+    its tool, which then goes unsaid, but a catch-all command implies none."""
+    out = ok(root, CONTEXT, "%s=%s" % (schema.CAUSE_DIM, schema.TOOL_RESULT), "%s=Bash" % schema.TOOL_DIM)
+    assert fx.headline(out).startswith("%s, Bash: " % schema.TOOL_RESULT), out
+    out = ok(root, CONTEXT, "%s=Bash" % schema.TOOL_DIM, "%s=Bash:pytest" % schema.COMMAND_DIM)
+    assert fx.headline(out).startswith("Bash:pytest: "), out
+    lacking = SimpleNamespace(drill=[(schema.COMMAND_DIM, None), (schema.TOOL_DIM, "Bash")])
+    assert headline.drill_labels(lacking) == [schema.residual_label(schema.COMMAND_DIM), "Bash"]
+
+
+def _header(out, dim):
+    return next(line for line in out.splitlines() if line.startswith("%s %s " % (grammar.BY, dim))).split()[2:]
+
+
+@pytest.mark.parametrize("dim", [d for d in schema.WINDOW_DIMENSIONS if d != schema.WINDOW_DIM])
+def test_a_window_table_counts_the_same_columns_in_both_views(root, dim):
+    """Its windows (where a row holds more than one) and calls; context
+    adds its mean ``avg call``, spend prints no size: a size is no cost."""
+    context = _header(ok(root, CONTEXT, grammar.BY, dim), dim)
+    spend = _header(ok(root, SPEND, grammar.BY, dim), dim)
+    count = [c for c in context if c not in (glossary.printed(schema.CONTEXT_HELD).split() + ["avg", "call"])]
+    assert count == [c for c in spend if c != glossary.printed(schema.SPEND)], (context, spend)
+    assert "windows" in _header(ok(root, SPEND, grammar.BY, schema.PROJECT_DIM), schema.PROJECT_DIM)  # vacuity guard
+
+
+def test_a_table_whose_rows_print_a_share_names_it_and_its_check_names_what_prints(root):
+    main = schema.residual_label(schema.SUBAGENT_DIM)
+    out = ok(root, SPEND, grammar.BY, schema.SUBAGENT_DIM, "%s=%s" % (schema.SUBAGENT_DIM, main))
+    assert _header(out, schema.SUBAGENT_DIM)[-1] == "share" and re.search(r"^%s .*100\.0%%$" % main, out, re.M), out
+    check = next(line for line in out.splitlines() if line.startswith(tables.OK_MARK))
+    assert "rows" not in check and "%s " % main in check, check  # no row prints: no rows term
+
+
+def test_a_check_says_a_thing_once(root):
+    out = ok(root, SPEND, grammar.BY, ",".join((schema.PEAK_DIM, schema.SUBAGENT_DIM, schema.PROJECT_DIM)))
+    said = [line for line in out.splitlines() if line.startswith(tables.OK_MARK)]
+    assert len(said) == len(set(said)) and len(said) >= 2, said  # vacuity guard: two tables add up differently

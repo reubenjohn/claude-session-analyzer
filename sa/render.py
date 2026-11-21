@@ -110,15 +110,15 @@ GLOSSES = {c: glossary.GLOSSARY[c].gloss for c in schema.CAUSES if glossary.GLOS
 
 
 def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Counts]:
-    """A window dimension's count columns, ``peak``'s in every view, every
-    one's in a per-call view: per value, the windows the view's facts come
+    """A window dimension's count columns, one set in every view (a window
+    table is one kind of table): per value, the windows the view's facts come
     from and the calls they hold (a window has one value, so each adds up;
     the residual's under ``None``), then, in a per-call view, those calls'
     own average size (``tables.AVG_CALL``, a mean: never summed), which the
     row's part of the average is not (spend prints none: a size is no cost); None for any other table, which counts its
     carrier. One window a row: no windows column."""
     per_call = schema.metric(metric).aggregation == schema.PER_CALL
-    if dim != schema.PEAK_DIM and not (per_call and dim in schema.WINDOW_DIMENSIONS):
+    if dim not in schema.WINDOW_DIMENSIONS:
         return None
     shown = {f.window for f in sel.facts}
     per: Dict[Optional[str], Tuple[set, List[Fact]]] = {}

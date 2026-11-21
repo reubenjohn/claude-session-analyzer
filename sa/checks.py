@@ -144,7 +144,8 @@ def _material(sel: Selection, more: Optional[Callable[[str], str]], said: bool =
 
 def spend(sel: Selection, shown: Sequence[query.Table]) -> Tuple[List[str], List[str]]:
     """The spend view's line, and per table shown, its rows summed against
-    the headline: a ``✓`` only where the printed figures add up; with no
+    the headline: a ``✓`` only where the printed figures add up, said once
+    when tables add up alike (a row term only where rows print); with no
     table (a pin left none open, or the facts' list under its Σ line), the
     calls' spend summed against it: every screen closes with a ✓."""
     if not shown:  # no table (a pin left none open), or the facts' list: the calls summed
@@ -164,7 +165,8 @@ def spend(sel: Selection, shown: Sequence[query.Table]) -> Tuple[List[str], List
         holds = holds and ok  # a base holding its catch-all (main) sums its rows, then it
         within = any(grouped.in_base(r) for r, _ in others)
         regular = tables.rest(total, [r.mass for r, _ in others])  # as printed: the rows add up to it
-        terms = ["%s %s" % ("rows" if within else tables.BASE_LABEL, num(regular))] + [
+        terms = ["%s %s" % ("rows" if within else tables.BASE_LABEL, num(regular))] * any(
+            r.kind == query.REGULAR for r in grouped.rows) + [
             "%s %s" % (schema.residual_label(grouped.dim) if r.kind == query.RESIDUAL else v, num(r.mass)) for r, v in others]
         worked.append(style.tag("%s%s: %s = %s %s  %s" % (
             INDENT, tables.title(grouped.dim), " + ".join(terms), glossary.printed(schema.SPEND), num(total),
@@ -172,8 +174,8 @@ def spend(sel: Selection, shown: Sequence[query.Table]) -> Tuple[List[str], List
                 tables.BAD_MARK, num(sel.total))), style.KEY))
     if not holds:
         return [style.tag(line.strip(), style.BAD) for line in worked], []
-    return [style.tag("%s: %s" % (OK, line.strip().split(": ", 1)[1].rsplit("  ", 1)[0]), style.GOOD)
-            for line in worked], priced(sel)
+    said = ["%s: %s" % (OK, line.strip().split(": ", 1)[1].rsplit("  ", 1)[0]) for line in worked]
+    return [style.tag(line, style.GOOD) for i, line in enumerate(said) if line not in said[:i]], priced(sel)
 
 
 def priced(sel: Selection) -> List[str]:

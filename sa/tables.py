@@ -197,7 +197,7 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
         return [style.tag(part, style.HINT if hint else "", values=((part.find(glossary.PROG), len(part)),) * (
             hint and glossary.PROG in part)) for part in (command_lines("    ", text) if hint else ["    " + text])]
 
-    lines = [style.tag(line(heading, 0, "share" if regular else ""), style.HEADER)]
+    lines = [style.tag(line(heading, 0, "share" if regular or within else ""), style.HEADER)]
     mass, at = width + 2, width + sum(w + 2 for w in widths) + 2  # the figures' spans: mass and share
     for i, (label, r) in enumerate(zip(labels, shown)):
         share = grouped.share(r.mass) if grouped.in_base(r) else None

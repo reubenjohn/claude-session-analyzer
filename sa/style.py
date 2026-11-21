@@ -25,7 +25,7 @@ the ``Bash`` of ``Bash:sed``, the headline's walk."""
 import math
 import os
 import re
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from .glossary import GLOSSARY, MARKER, PROG, printed
 
@@ -66,6 +66,21 @@ def tag(text: str, role: str, share: Optional[float] = None, cells: Sequence[Spa
     line.role, line.share, line.cells, line.values = role, share, tuple(cells), tuple(values)
     line.terms = tuple(terms)
     return line
+
+
+def value_spans(line: str, labels: Sequence[Tuple[str, str]]) -> List[Span]:
+    """Where each ``(lead, label)`` prints in ``line``, in order: the
+    label's span, a value, so no term's ``*`` lands inside it
+    (``notes.footnote``), unless the label IS a marked term
+    (``ambiguous``): then it is the term."""
+    terms = {printed(t) for t, e in GLOSSARY.items() if e.marked}
+    spans, start = [], 0
+    for lead, label in labels:
+        at = line.find(lead + label, start)
+        if at >= 0:
+            start = at + len(lead + label)
+            spans += [] if label in terms else [(at + len(lead), start)]
+    return spans
 
 
 def retag(line: str, text: str, values: Sequence[Span] = None) -> str:

@@ -64,6 +64,8 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
         kept = "%s, %s" % (count(sel.n_windows, _window),
                            count(sum(f.kind == carrier for f in sel.window_facts), plural[:-1], plural))
     head = "%s%s:" % (KEPT, headline.pins(sel.where, names))
-    lines = [head + " " + kept] if len(head) + 1 + len(kept) <= tables.WIDTH else [  # long pins: what they keep under
-        head, " " * (len(KEPT) + 2) + kept]
+    spans = style.value_spans(head, [(d + "=", schema.residual_label(d) if v is None else tables.value(d, v, names))
+                                     for d, v in sel.where])  # a value, never a term: no * inside it
+    lines = [style.tag(head + " " + kept, "", values=spans)] if len(head) + 1 + len(kept) <= tables.WIDTH else [
+        style.tag(head, "", values=spans), " " * (len(KEPT) + 2) + kept]  # long pins: what they keep under
     return read + compacted + lines + orphaned

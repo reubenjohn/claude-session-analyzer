@@ -59,7 +59,9 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
         rows.append(("largest " + levers[0], top.mass, None, _name(top, levers, names) + path))
     heads = [part for text in line.split("\n") for part in textwrap.wrap(
         text, tables.WIDTH - len(glossary.MARKER), subsequent_indent="    ", break_on_hyphens=False)]  # room for a *
-    return [style.tag(part, style.HEADLINE) for part in heads] + _block(rows, extra)
+    labels = drill_labels(sel, names) if per_call and sel.drill else []
+    return [style.tag(part, style.HEADLINE, values=style.value_spans(part, [("", l) for l in labels]) * (i == 0))
+            for i, part in enumerate(heads)] + _block(rows, extra)
 
 
 LARGEST = "largest: "  # the growth's largest part, walked down the levers: a part, never all of it
@@ -78,9 +80,7 @@ def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Option
              else count(sel.calls, "call"))
     if sel.drill:
         mean = query.mean(sel.window_facts, schema.CONTEXT_TOKENS)[0]
-        named = [(d, v) for d, v in sel.drill if not (d == schema.TOOL_DIM and schema.COMMAND_DIM in dict(sel.drill))]
-        line = "%s: %s of the %s-token average call, over %s in %s" % (
-            ", ".join(tables.value(d, v, names) if v is not None else schema.residual_label(d) for d, v in named),
+        line = "%s: %s of the %s-token average call, over %s in %s" % (", ".join(drill_labels(sel, names)),
             num(sel.total), num(mean), calls, count(sel.n_windows, "window"))
         grown = untraced(sel)[1] if (schema.CAUSE_DIM, schema.AMBIGUOUS) in sel.drill else 0
         if num(grown) != "0":  # the ambiguous pin's share of growth; none of a base that prints 0
@@ -92,6 +92,14 @@ def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Option
             calls, count(sel.n_windows, "window"))
     head, _, rest = line.partition("\n")
     return head + ("" if sel.reconciliation.holds else " (reconciliation MISMATCH below)") + _ + rest
+
+
+def drill_labels(sel: Selection, names: Names = None) -> List[str]:
+    """Each change filter's value as printed, naming the drill: a tool a
+    command filter implies aside (a catch-all ``no command`` implies none)."""
+    implied = dict(sel.drill).get(schema.COMMAND_DIM) is not None
+    return [tables.value(d, v, names) if v is not None else schema.residual_label(d) for d, v in sel.drill
+            if not (d == schema.TOOL_DIM and implied)]
 
 
 FILTERED = "%s of %s"  # a window pin's calls, of those read: the average is over fewer calls
