@@ -60,9 +60,9 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     worked = fx.run_cli("context", "--root", str(root), "-v")[1].splitlines()
     added = "tokens added 254,860 - tokens shrunk 300"  # the widest label sets the figures' column
     row = lambda label, figure, after="": ("  %-*s  %9s  %s" % (len(added), label, figure, after)).rstrip()
-    link = [l for l in worked if l.startswith("  the %s row: " % schema.SHRINK)]  # tokens to the row, per call
+    link = [l for l in worked if l.startswith("  %s row: " % schema.SHRINK)]  # tokens to the row, per call
     shrink_row = re.search(r"^%s\*?\s+(-[\d,]+)\s" % schema.SHRINK, out, re.M).group(1)
-    assert len(link) == 1 and link[0].endswith(" = " + shrink_row) and " -300 tokens " in link[0], link
+    assert len(link) == 1 and link[0].endswith(" = " + shrink_row) and " -300 tokens shrunk " in link[0], link
     worked.remove(link[0])
     assert worked[-6:] == [  # -v: the vertical worked equation, in this run's numbers
         row("each change's tokens × calls held", tables.num(sum(held))),

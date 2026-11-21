@@ -88,7 +88,7 @@ not be traced); `-v` works them in this run's numbers:
   ÷ calls in view                                  21
   = average call                               84,709  ✓ = mean measured call size
   tokens added 254,860 - tokens shrunk 300  = 254,560  ✓ = the windows' last sizes
-  the shrink row: those -300 tokens × calls held, -1,200, ÷ 21 calls = -57
+  shrink row: -1,200 (the -300 tokens shrunk × calls held) ÷ 21 calls = -57
   18 calls after their window's first = 21 calls - 3 windows, counted (not tokens)
     = 6 (33.3%) one source + 9 (50.0%) ambiguous + 3 shrank  ✓
 ```

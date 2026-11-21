@@ -128,8 +128,8 @@ def test_a_main_window_is_selected_by_its_window_value_alone(tmp_path):
     assert "\nin view where %s=%s: 1 window*, 11 changes*\n" % (schema.WINDOW_DIM, main) in out
     assert re.search(r"^%s\s+%s\s.*%s = mean call size$" % (tables.TOTAL_LABEL, mean, tables.OK_MARK), out, re.M)
     worked = fx.worked(fx.run_cli("context", "--root", str(root), "%s=%s" % (schema.WINDOW_DIM, main), "-v")[1])
-    assert re.search(r"\n  tokens added 1,620 - tokens shrunk 100 += %s  ✓ [^\n]+\n  the shrink row: [^\n]+ = -57\n  6 calls after their" % (
-        format(fx.FINAL_OCCUPANCY, ",d")), worked), worked
+    assert re.search(r"\n  tokens added 1,620 - tokens shrunk 100 += %s  ✓ [^\n]+\n  %s row: [^\n]+ = -57\n  6 calls after their" % (
+        format(fx.FINAL_OCCUPANCY, ",d"), schema.SHRINK), worked), worked
     for view in cli.VIEWS:
         assert schema.WINDOW_DIM not in cli.VIEWS[view].tables
         code, out, err = fx.run_cli(view, "--root", str(root), "by", schema.WINDOW_DIM)

@@ -101,8 +101,8 @@ def context(sel: Selection, more: Optional[Callable[[str], str]] = None,
     held = sum(f.metrics.get(schema.CONTEXT_HELD, 0) for f in sel.window_facts
                if f.kind == schema.INCREMENT and f.dims.get(schema.CAUSE_DIM) == schema.SHRINK)
     if shrink and not sel.drill:  # the tokens shrunk, as the tables' shrink row counts them: per call
-        worked.append(style.tag("%sthe %s row: those %s tokens × calls held, %s, ÷ %s = %s" % (
-            INDENT, schema.SHRINK, num(shrink), num(held), count(r.calls, "call"), num(held / max(r.calls, 1))),
+        worked.append(style.tag("%s%s row: %s (the %s tokens shrunk × calls held) ÷ %s = %s" % (
+            INDENT, schema.SHRINK, num(held), num(shrink), count(r.calls, "call"), num(held / max(r.calls, 1))),
             style.KEY))
     worked += [style.tag(line, style.KEY) for line in (
         "%s%s = %s - %s, counted (not tokens)" % (INDENT, gaps(r.intervals), count(r.calls, "call"),
