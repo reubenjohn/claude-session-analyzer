@@ -135,3 +135,19 @@ def test_a_catch_all_of_one_part_still_says_what_it_is(tmp_path):
     pinned = fx.run_cli("context", "--root", root, "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS), "by",
                         schema.COMMAND_DIM)[1]
     assert re.search(r"^%s\s+[\d,]+" % label, pinned, re.M) and "    = " not in pinned, pinned  # vacuity guard
+
+
+def test_every_closing_row_says_the_same_words(homes):
+    """Round 2: a table's ``= average call`` says what it is checked
+    against in the same words on every screen, beside it or, where a long
+    label leaves no room, on the line under it."""
+    said, under = 0, 0
+    for corpus, args in SCREENS:
+        home, words = at(homes, corpus, args)
+        lines = ok(home, *words).splitlines()
+        for i, line in enumerate(lines):
+            if line.startswith(tables.TOTAL_LABEL + " "):
+                beside = line.endswith(tables.OK_MARK + " = mean call size")
+                assert beside or lines[i + 1] == "    %s = mean call size" % tables.OK_MARK, (args, line)
+                said, under = said + 1, under + (not beside)
+    assert said and under  # vacuity guard: both layouts are met

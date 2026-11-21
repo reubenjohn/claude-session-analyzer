@@ -249,10 +249,10 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
             lines.append(style.tag(text, role, share, spans, ((0, width),) if free or r.kind == query.RESIDUAL else (
                 (len(text) - len(note), len(text)),) if note else ()))  # a catch-all's label is a value: no *
         lines += below
-    if total is not None:  # its verdict alone where a long label leaves no room for its words
+    if total is not None:  # its verdict under it where a long label leaves no room beside: the same words
         text = line(TOTAL_LABEL, -1, "      " + total)
-        lines.append(style.tag(text if len(text) <= WIDTH else line(TOTAL_LABEL, -1, "      " + OK_MARK),
-                               style.TOTAL))
+        lines += [style.tag(text, style.TOTAL)] if len(text) <= WIDTH else [
+            style.tag(line(TOTAL_LABEL, -1, ""), style.TOTAL), style.tag("    " + total, style.TOTAL)]
     if grouped.dim == schema.PROJECT_DIM and any(label.startswith("~") for label in labels):
         lines.append(style.tag(HOME_NOTE, style.KEY))  # the ``~`` read once, where it prints
     return lines
