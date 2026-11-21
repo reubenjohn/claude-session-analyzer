@@ -30,14 +30,16 @@ from typing import Dict, Optional, Sequence, Tuple
 from .glossary import GLOSSARY, MARKER, PROG, printed
 
 # Roles a line can carry; ROW is a table row with a share.
-HEADLINE, HEADER, TOTAL, SCOPE, KEY, GOOD, BAD, ROW, OTHER, HINT = (
-    "headline", "header", "total", "scope", "key", "good", "bad", "row", "other", "hint")
+HEADLINE, HEADER, TOTAL, SCOPE, KEY, GOOD, BAD, ROW, OTHER, HINT, NEXT, WARN = (
+    "headline", "header", "total", "scope", "key", "good", "bad", "row", "other", "hint", "next", "warn")
 
 # SGR (on, off): the off code ends only that attribute, so styles nest.
 BOLD, FAINT, ITALIC, UNDERLINE = ("1", "22"), ("2", "22"), ("3", "23"), ("4", "24")
 RED, YELLOW, GREEN = "31", "33", "32"
+# NEXT (the screen's next step) is bold; WARN (a ``!`` line) plain, never fainter than a ✓.
 ROLES = {HEADLINE: BOLD, HEADER: UNDERLINE, TOTAL: BOLD, SCOPE: FAINT, KEY: FAINT, HINT: FAINT, BAD: BOLD,
-         OTHER: ITALIC}
+         OTHER: ITALIC, NEXT: BOLD}
+RUNS = (KEY, HINT, NEXT, WARN)  # roles whose command prints cyan: only what pastes and runs
 # Tool hues, by rank: magenta, bright blue (plain blue is too dark on a dark
 # background); never the heatmap's, nor cyan, a runnable command's. A tool
 # past the second prints plain.
@@ -156,18 +158,18 @@ class Painter:
 
     def paint(self, line: str) -> str:
         role, share = getattr(line, "role", ""), getattr(line, "share", None)
-        text = str(line)
-        for start, end in sorted(getattr(line, "terms", ()), reverse=True):  # right first: offsets hold
+        text, run = str(line), len(line)
+        if role in RUNS and PROG in text:  # the command to run, to its value span's end: never its gloss
+            run = text.index(PROG)
+            end = next((b for a, b in getattr(line, "values", ()) if a <= run < b), len(text))
+            text = text[:run] + sgr(text[run:end], COMMAND) + text[end:]
+        for start, end in sorted((s for s in getattr(line, "terms", ()) if s[1] <= run), reverse=True):
             text = text[:start] + sgr(text[start:end], UNDERLINE) + text[end:]
         if role == ROW and share is not None:
             for start, end in sorted(getattr(line, "cells", ()), reverse=True):  # right first: offsets hold
                 pad = len(text[start:end]) - len(text[start:end].lstrip())
                 text = text[:start + pad] + sgr(text[start + pad:end], heat(share, self.bits)) + text[end:]
         text = MARKED.sub(lambda m: sgr(m.group(1), UNDERLINE), text)
-        if role == KEY:
-            text = re.sub(r"%s\b.*$" % re.escape(PROG), lambda m: sgr(m.group(0), COMMAND), text)
-        if role == HINT:  # the command to run
-            text = re.sub(r"%s\b.*$" % re.escape(PROG), lambda m: sgr(m.group(0), COMMAND), text)
         if self.tool and role != SCOPE:
             text = self.tool.sub(lambda m: sgr(m.group(1), (self.hues[m.group(1)], "39")), text)
         if role == ROW and share is not None:

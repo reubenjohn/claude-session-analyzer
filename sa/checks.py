@@ -116,7 +116,7 @@ def _material(sel: Selection, more: Optional[Callable[[str], str]], said: bool =
     share = ambiguous / grown if grown else 0
     of = headline.OF_GROWTH % tables.pct(share)
     if share >= AMBIGUOUS_MATERIAL and more:
-        lines += [style.tag(line, style.HINT) for line in tables.command_lines(
+        lines += [style.tag(line, style.WARN) for line in tables.command_lines(
             "%s! %s %s: " % (INDENT, of, headline.UNTRACED), more(schema.AMBIGUOUS))]
     elif share and not said and (schema.CAUSE_DIM, schema.AMBIGUOUS) not in sel.drill:
         lines.append("%s%s: %s (%s), %s" % (INDENT, schema.AMBIGUOUS, of, num(grown), headline.UNTRACED))
@@ -130,7 +130,7 @@ def _material(sel: Selection, more: Optional[Callable[[str], str]], said: bool =
     if abs(shrink) >= SHRINK_MATERIAL and more:
         lines.append("%s%s: %s of the average call over all %s" % (
             INDENT, schema.SHRINK, tables.pct(shrink), count(sel.calls, "call")))
-        lines += [style.tag(line, style.HINT) for line in tables.command_lines("%s! %s beyond -%.0f%%: " % (
+        lines += [style.tag(line, style.WARN) for line in tables.command_lines("%s! %s beyond -%.0f%%: " % (
             INDENT, schema.SHRINK, 100 * SHRINK_MATERIAL), more(schema.SHRINK))]
     return lines
 

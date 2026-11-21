@@ -162,7 +162,7 @@ def next_step(view: View, sel: Selection, by: Optional[str], inv: grammar.Invoca
             add = [(dim, tables.value(dim, top.value, names))]
             break
     lines = tables.command_lines(NEXT, inv.command(by=facts_by if by == facts_by or not add else None, add=add))
-    return [style.tag(line, style.HINT, values=((line.find(glossary.PROG), len(line)),) if glossary.PROG in line else ())
+    return [style.tag(line, style.NEXT, values=((line.find(glossary.PROG), len(line)),) if glossary.PROG in line else ())
             for line in lines]
 
 

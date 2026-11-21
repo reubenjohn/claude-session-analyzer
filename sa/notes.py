@@ -35,7 +35,7 @@ def footnote(lines: List[str]) -> Tuple[List[str], List[str]]:
         word = re.compile(r"(?<![\w=*-])%s(s?)(?![\w=-])" % re.escape(term).replace("_", "[_ ]"))
         for i, line in enumerate(lines):
             spans = getattr(line, "values", ())
-            m = None if getattr(line, "role", "") in (style.HEADER, style.HINT) else next(
+            m = None if getattr(line, "role", "") in (style.HEADER, style.HINT, style.NEXT, style.WARN) else next(
                 (m for m in word.finditer(line) if not any(a <= m.start() < b for a, b in spans)), None)
             if m:
                 found.append((i, m.start(), line[m.start():m.end() - len(m.group(1))]))
