@@ -2,9 +2,10 @@
 what a fresh read prints, byte for byte; a file that changed is reread; a
 corrupt entry or another version's directory is a fresh read; a warm read
 parses no transcript and is faster than a cold one (UX_PRINCIPLES budgets:
-time to first screen)."""
+time to first screen); on a terminal a note says the read is under way."""
 import ast
 import gc
+import io
 import json
 import os
 import time
@@ -212,3 +213,22 @@ def test_no_module_reads_a_field_the_reader_sets_aside(tmp_path):
     blob, call = [data for _, data in corpus.read_lines(path)]
     assert blob == {"type": "api-request-blob", "uuid": "u"}
     assert call == {"type": "assistant", "uuid": "u", "message": 1}  # a call's message is read
+
+
+class _Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
+@pytest.mark.parametrize("words", [["context"], ["context", "tool=Bsh"]])
+def test_the_reading_note_shows_on_a_terminal_only_and_is_erased_before_anything_prints(tmp_path, monkeypatch,
+                                                                                    capsys, words):
+    root = fx.cli_corpus(tmp_path)
+    plain = cli.main(words + ["--root", str(root)]), capsys.readouterr()
+    assert bool(plain[1].err) == (words[-1] != "context")  # vacuity guard: a screen, then a refusal
+    monkeypatch.setattr(cli.sys, "stderr", _Terminal())
+    code = cli.main(words + ["--root", str(root)])
+    shown = cli.sys.stderr.getvalue()
+    assert (code, capsys.readouterr().out) == (plain[0], plain[1].out)  # stdout as captured
+    note, erased = shown.split("\r", 1)
+    assert note.startswith("reading ") and erased.startswith("\033[K") and erased[3:] == plain[1].err

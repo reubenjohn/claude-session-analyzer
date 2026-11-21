@@ -93,6 +93,11 @@ def session_names(facts: Iterable[Fact]) -> Dict[str, str]:
     return {i: i[:8] for i in ids if UUID.match(i) and short.count(i[:8]) == 1}
 
 
+def _erase(progress: bool) -> None:
+    if progress:
+        print("\033[K", end="", file=sys.stderr, flush=True)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     try:
         args = grammar.parse(sys.argv[1:] if argv is None else argv)
@@ -110,12 +115,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     if misread:
         return refusal.refuse(args.view, misread)
     view = VIEWS[args.view]
-    if sys.stderr.isatty():
+    progress = sys.stderr.isatty()  # a note until the screen or refusal prints, erased first
+    if progress:
         n = sum(1 for _ in corpus.find_files(root, args.since))
         print("reading %d files under %s ..." % (n, paths.tilde(root)), end="\r", file=sys.stderr, flush=True)
     loaded = corpus.load(root, args.since)
-    if sys.stderr.isatty():
-        print("\033[K", end="", file=sys.stderr, flush=True)
     try:
         forest = walk.forest(loaded)
         names = dict(subagent_names(loaded.agent_types, forest), **session_names(forest))
@@ -145,9 +149,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         sel = query.selection(forest, where, view.metric, view.reconciles)
         lines = render.report(view, sel, loaded, args.by, inv, args.verbose, forest=forest, names=names)
     except query.NoMatch as error:
+        _erase(progress)
         return refusal.refuse(args.view, refusal.combined(error, where, printed, inv, names))
     except (UsageError, schema.SchemaError) as error:
+        _erase(progress)
         return refusal.refuse(args.view, error)
+    _erase(progress)
     paint = style.Painter(tools(view, sel), style.depth()).paint if _colour(args.color) else str
     try:
         print("\n".join(paint(line) for line in lines))
