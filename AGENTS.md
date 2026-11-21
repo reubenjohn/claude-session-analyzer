@@ -12,7 +12,7 @@ legacy is deleted, published numbers move when the old one was wrong.
 Owner directive: an elegant, simple implementation from which powerful
 capabilities emerge. The ported ranking engine is RETIRED (D-ENGINE).
 
-Package `sa/`, one module per stage (`corpus` read+dedup, `windows`
+Package `sa/`, one module per stage (`corpus` read+dedup, `cache`, `windows`
 the cut, `walk` attribution, `heads`, `schema` METRICS, vocabularies,
 `glossary`, `query`, `reconciliation`, `grammar`, `cli`, `render`,
 `headline`, `tables`, `leaves`, `notes`, `checks`, `style`, `usage`

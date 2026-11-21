@@ -109,6 +109,6 @@ context is one `inherited` change, held by the fork's calls.
 
 ## More
 
-`CHANGELOG.md` the releases; `sa/` the package (each module's
-docstring is its spec); `skills/`, `.claude-plugin/` the plugin;
-`references/` the design. Tests: `python3 -m pytest`. License: MIT.
+Parsed files are cached in `~/.cache/session-analyzer`.
+`CHANGELOG.md` the releases; `sa/` the package (docstrings: specs);
+`skills/`, `.claude-plugin/` the plugin; `references/` the design. MIT.

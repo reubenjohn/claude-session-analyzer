@@ -44,6 +44,7 @@ raises one: new text is paid for by removing text.
 | one term's explanation | 6 lines |
 | an error | 2 lines |
 | any line | 100 columns |
+| time to first screen | a warm read (files unchanged since the last run) within 0.6x a cold one (D-READ-CACHE) |
 
 Also measured, never grown without a ruling: lines repeated on every run,
 coined terms per screen.
