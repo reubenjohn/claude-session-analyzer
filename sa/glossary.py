@@ -107,6 +107,7 @@ def marked(term: str) -> str:
     return printed(term) + MARKER if entry and entry.marked else printed(term)
 
 
+COMMAND_FORM = " (Bash:cat, Read:py: first word or file type)"  # where command first prints
 # The front door: no arguments, or -h (``grammar.parse``); 25 lines (UX_PRINCIPLES' budget).
 HELP = """\
 usage: %(p)s spend|context [by DIM,...] [DIM=VALUE ...] [-v] [--since Nd|all]   v%(v)s
@@ -119,7 +120,7 @@ change with --root, --since) and shows what to cut:
 
 Follow each screen's next command down to what to cut; its checks (✓) say what was verified.
   %(p)s context                             the answer and its tables
-  %(p)s context by tool                     one table, all its rows
+  %(p)s context by tool                     one table, every row: no +N more
   %(p)s context by peak,project             several tables, one after another
   %(p)s context tool=Bash command=Bash:cat  filter to rows you saw (DIM=VALUE); they combine
   %(p)s context tool=Bash by change         each change to a window's context, at file:line
@@ -135,4 +136,5 @@ by change (context), by call (spend): not a table but each change or call, with 
 --root DIR       the transcripts' directory (default ~/.claude/projects)
 --color auto|always|never""" % {"p": PROG, "v": __version__, "w": ", ".join(d + " (main: the session itself)" * (d == schema.SUBAGENT_DIM)
                                                   for d in schema.WINDOW_DIMENSIONS), "i": ", ".join(
-    d for d in schema.KIND_DIMENSIONS[schema.INCREMENT] if d not in schema.WINDOW_DIMENSIONS)}
+    d + COMMAND_FORM * (d == schema.COMMAND_DIM)
+    for d in schema.KIND_DIMENSIONS[schema.INCREMENT] if d not in schema.WINDOW_DIMENSIONS)}
