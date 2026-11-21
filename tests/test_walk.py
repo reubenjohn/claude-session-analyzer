@@ -5,7 +5,7 @@ import pytest
 
 import fixtures as fx
 import fixtures_edge as fe
-from sa import query, reconciliation, schema, scope, walk
+from sa import marks, query, reconciliation, schema, scope, walk
 from sa.schema import CALL, INCREMENT
 
 ADDITIVE_CALL_METRICS = [n for n, s in schema.METRICS.items()
@@ -71,7 +71,7 @@ def test_a_call_split_across_files_is_one_call_owned_by_the_earlier_file(tmp_pat
     code, out, err = fx.run_cli("spend", "--root", str(root))
     assert code == 0, err
     assert ("read: 2 files %s in the last 7d (default) under %s; 1 duplicate counted once, %s\n"
-            "in view: 1 window*, 1 call\n" % (scope.CHANGED, root, scope.CALLLESS % 1)) in fx.joined(out)
+            "in view: 1 window*, 1 call%s\n" % (scope.CHANGED, root, scope.CALLLESS % 1, marks.CUE)) in fx.joined(out)
     # Merged over both files' constituents: the same metrics as the split within one file.
     (within,) = [f for f in _one_window(tmp_path / "within", [parent, copy]) if f.kind == CALL]
     assert call.metrics == within.metrics

@@ -192,3 +192,20 @@ def test_a_command_is_broken_only_when_no_line_holds_it_whole():
     lines = style.command_lines(lead, huge)
     assert len(lines) > 2 and all(l.endswith(" \\") for l in lines[:-1])  # broken: no line holds it
     assert " ".join(l.rstrip(" \\").strip() for l in lines).endswith(huge)
+
+
+def test_a_term_looks_one_way_on_a_screen_wherever_it_labels_a_row(tmp_path):
+    """Round 8: a row labelled by a term the screen marked is underlined as
+    the marked use is, its ``*`` only at the first (vacuity guard: a term
+    labels a headline row and a table row), and a row's heat survives."""
+    out = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path)), "--color", style.ALWAYS)[1]
+    plain = style.plain(out).splitlines()
+    marked = [glossary.printed(t) for t, e in glossary.GLOSSARY.items()
+              if e.marked and glossary.printed(t) + glossary.MARKER in style.plain(out)]
+    twice = 0
+    for term in marked:
+        rows = [i for i, l in enumerate(plain) if re.match(r"^ {0,2}%s(?![\w=-])" % re.escape(term), l)]
+        twice += len(rows) > 1
+        for i in rows:
+            assert style.sgr(term, style.UNDERLINE) in out.splitlines()[i], (term, plain[i])
+    assert twice, marked

@@ -185,12 +185,12 @@ class Painter:
             run = text.index(PROG)
             end = next((b for a, b in getattr(line, "values", ()) if a <= run < b), len(text))
             text = text[:run] + sgr(text[run:end], COMMAND) + text[end:]
-        for start, end in sorted((s for s in getattr(line, "terms", ()) if s[1] <= run), reverse=True):
-            text = text[:start] + sgr(text[start:end], UNDERLINE) + text[end:]
         if role == ROW and share is not None:
             for start, end in sorted(getattr(line, "cells", ()), reverse=True):  # right first: offsets hold
                 pad = len(text[start:end]) - len(text[start:end].lstrip())
                 text = text[:start + pad] + sgr(text[start + pad:end], heat(share, self.bits)) + text[end:]
+        for start, end in sorted((s for s in getattr(line, "terms", ()) if s[1] <= run), reverse=True):
+            text = text[:start] + sgr(text[start:end], UNDERLINE) + text[end:]  # a label, left of the cells
         text = MARKED.sub(lambda m: sgr(m.group(1), UNDERLINE), text)
         if self.tool and role != SCOPE:
             text = self.tool.sub(lambda m: sgr(m.group(1), (self.hues[m.group(1)], "39")), text)

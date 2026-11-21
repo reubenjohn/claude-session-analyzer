@@ -7,7 +7,7 @@ import re
 import pytest
 
 import fixtures as fx
-from sa import checks, cli, glossary, grammar, headline, levers, notes, render, schema, scope, tables, walk
+from sa import checks, cli, glossary, grammar, headline, levers, marks, notes, render, schema, scope, tables, walk
 from sa.schema import INCREMENT
 
 CONTEXT, SPEND = cli.VIEWS["context"], cli.VIEWS["spend"]
@@ -67,7 +67,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     assert worked[-6:] == [  # -v: the vertical worked equation, in this run's numbers
         row("each change's tokens × calls held", tables.num(sum(held))),
         row("÷ calls in view", len(held)),
-        row(tables.TOTAL_LABEL, "84,709", "✓ = mean measured call size"),
+        row(tables.TOTAL_LABEL, "84,709", "✓ = mean call size"),
         row(added, "= " + format(3 * fx.FINAL_OCCUPANCY + 250000, ",d"), "✓ = the " + checks.LAST_SIZES),
         "  18 calls after their window's first = 21 calls - 3 windows, counted (not tokens)",
         "    = 6 (33.3% of those calls) one source + 9 (50.0%) ambiguous + 3 shrank  ✓"]
@@ -121,7 +121,7 @@ def test_spend_prints_totals_over_the_selection_and_the_largest_call(tmp_path):
     for (name, weight), line in zip(schema.SPEND_TERMS, equation):
         assert re.search(r"%s \S%s\s+[\d,]+  = [\d,]+ \S %s$" % (glossary.printed(name), weight, weight), line), line
     assert re.match(r"^  = %s\s+%s  %s" % (fx.printed(SPEND.metric), total, tables.OK_MARK), equation[-1]), equation
-    assert "\nin view where project=proj-a: 2 windows%s, 14 calls\n" % glossary.MARKER in out  # spend reads calls only
+    assert "\nin view where project=proj-a: 2 windows%s, 14 calls%s\n" % (glossary.MARKER, marks.CUE) in out  # spend reads calls only
     assert re.search(r"^by %s\s+%s\s+windows\s+%s\s+share$"
                      % (schema.SUBAGENT_DIM, fx.printed(SPEND.metric), fx.count_column(SPEND.metric)),
                      out, re.M)

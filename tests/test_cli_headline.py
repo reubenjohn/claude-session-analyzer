@@ -4,7 +4,7 @@ import re
 import pytest
 
 import fixtures as fx
-from sa import cli, glossary, grammar, headline, heads, notes, query, schema, tables
+from sa import cli, glossary, grammar, headline, heads, levers, marks, notes, query, schema, tables
 from sa.schema import CALL
 
 CONTEXT, SPEND = cli.VIEWS["context"], cli.VIEWS["spend"]
@@ -116,7 +116,7 @@ def test_headline_refines_the_top_tool_by_the_head_within_it_and_names_a_larger_
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=Bash" % TOOL)
     assert code == 0, err
     assert fx.headline(out).endswith(" in 1 window; largest %s 45 Bash:ls" % HEAD)
-    assert "\nin view where %s=Bash: 2 changes* in 1 window*\n" % TOOL in out
+    assert "\nin view where %s=Bash: 2 changes* in 1 window*%s\n" % (TOOL, marks.CUE) in out
     root = fx.corpus(tmp_path / "within", {"proj-a/sess-0001.jsonl": records(30)})
     code, out, err = fx.run_cli("context", "--root", str(root))
     assert code == 0, err

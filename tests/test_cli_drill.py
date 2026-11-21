@@ -4,7 +4,7 @@ What each view prints unnarrowed is ``test_cli``."""
 import re
 
 import fixtures as fx
-from sa import checks, cli, glossary, grammar, headline, leaves as leaves_module, query, schema, scope, tables
+from sa import checks, cli, glossary, grammar, headline, leaves as leaves_module, marks, query, schema, scope, tables
 from sa.leaves import HEAVIEST
 
 CONTEXT = cli.VIEWS["context"]
@@ -25,7 +25,7 @@ def test_shrink_is_selectable_and_its_leaves_are_listed(tmp_path):
     assert CAUSE in fx.run_cli("context", "--root", str(root), "by", "change")[1]  # vacuity guard
     assert re.match(r"^%s\*?: -57 of the 84,709-token average call, over all 21 calls in the 3 windows$" % schema.SHRINK,
                     fx.headline(out))
-    assert re.search(r"\nin view where %s=%s: 3 changes\*? in 3 windows\*?\n" % (CAUSE, schema.SHRINK), out)
+    assert re.search(r"\nin view where %s=%s: 3 changes\*? in 3 windows\*?(%s)?\n" % (CAUSE, schema.SHRINK, re.escape(marks.CUE)), out)
 
 
 def test_a_drill_prints_a_table_that_has_only_a_residual_row(tmp_path):
@@ -79,12 +79,12 @@ def test_a_drill_headline_counts_the_windows_its_facts_come_from(tmp_path):
                                 "%s=%s" % (CAUSE, schema.USER_TEXT))
     assert code == 0, err
     assert fx.headline(out).endswith(", over all 9 calls in the 2 windows")
-    assert "\nin view where %s=%s: 1 change in 1 of 2 windows*\n" % (CAUSE, schema.USER_TEXT) in out
+    assert "\nin view where %s=%s: 1 change in 1 of 2 windows*%s\n" % (CAUSE, schema.USER_TEXT, marks.CUE) in out
     assert "%s over 2 windows: " % checks.OK in out
     code, out, err = fx.run_cli("context", "--root", str(root),
                                 "%s=%s" % (CAUSE, schema.TOOL_RESULT))
     assert code == 0, err
-    assert "\nin view where %s=%s: 2 changes* in 2 windows*\n" % (CAUSE, schema.TOOL_RESULT) in out
+    assert "\nin view where %s=%s: 2 changes* in 2 windows*%s\n" % (CAUSE, schema.TOOL_RESULT, marks.CUE) in out
     assert query.values(query.select(facts, [(CAUSE, schema.TOOL_RESULT)]), TOOL, CONTEXT.metric
                         ) == ["Bash"]  # the one tool every drilled fact shares leads nothing
 
@@ -104,7 +104,7 @@ def test_a_drill_reports_the_average_over_the_whole_windows_it_names(tmp_path):
     assert 0 < held / calls < mean
     assert fx.headline(out) == "%s: %s of the %s-token average call, over all %d calls in the 3 windows" % (
         drill[0][1], tables.num(held / calls), tables.num(mean), calls)
-    assert "\nin view where %s=%s: 3 changes* in 3 windows*\n" % drill[0] in out
+    assert "\nin view where %s=%s: 3 changes* in 3 windows*%s\n" % (drill[0] + (marks.CUE,)) in out
 
 
 def test_a_main_window_is_selected_by_its_window_value_alone(tmp_path):
@@ -125,7 +125,7 @@ def test_a_main_window_is_selected_by_its_window_value_alone(tmp_path):
     mean = tables.num(query.mean(query.select(facts, [(schema.WINDOW_DIM, main)]), fx.PEAK)[0])
     assert fx.headline(out).startswith("%s%s %s, over 7 of 21 calls in 1 window; " % (
         fx.total_line(CONTEXT.metric), mean, fx.unit(CONTEXT.metric)))
-    assert "\nin view where %s=%s: 1 window*, 11 changes*\n" % (schema.WINDOW_DIM, main) in out
+    assert "\nin view where %s=%s: 1 window*, 11 changes*%s\n" % (schema.WINDOW_DIM, main, marks.CUE) in out
     assert re.search(r"^%s\s+%s\s.*%s = mean call size$" % (tables.TOTAL_LABEL, mean, tables.OK_MARK), out, re.M)
     worked = fx.worked(fx.run_cli("context", "--root", str(root), "%s=%s" % (schema.WINDOW_DIM, main), "-v")[1])
     assert re.search(r"\n  tokens added 1,620 - tokens shrunk 100 += %s  ✓ [^\n]+\n  %s row: [^\n]+ = -57\n  6 calls after their" % (
@@ -172,9 +172,9 @@ def test_the_in_view_line_names_every_pin_and_counts_what_they_keep(tmp_path):
     assert code == 0, err
     read = "read: 4 files %s in the last 7d (default) under %s; %s" % (scope.CHANGED, root, scope.CALLLESS % 1)
     population = [l for l in fx.joined(out).splitlines() if l.startswith(("read: ", "in view"))]
-    assert population == [read, "in view where %s %s: 2 changes* in 2 windows*" % (window, drill)]
+    assert population == [read, "in view where %s %s: 2 changes* in 2 windows*%s" % (window, drill, marks.CUE)]
     assert [l for l in fx.joined(unpinned).splitlines() if l.startswith(("read: ", "in view"))] == [
-        read, "in view where %s: 2 windows*, 22 changes*" % window]
+        read, "in view where %s: 2 windows*, 22 changes*%s" % (window, marks.CUE)]
     assert fx.headline(out).startswith("%s: 214 of the " % schema.TOOL_RESULT)
     filtered = headline.FILTERED % (14, "21 calls")
     assert fx.headline(out).endswith(", over %s in 2 windows" % filtered)

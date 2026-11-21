@@ -4,7 +4,8 @@ checks. The tables are grouped here from the selection's facts; its total
 and reconciliation come with it, so nothing here decides the exit status."""
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
-from . import checks, glossary, grammar, headline, leaves, levers, notes, paths, query, schema, scope, style, tables
+from . import (checks, glossary, grammar, headline, leaves, levers, marks, notes, paths, query, schema, scope,
+               style, tables)
 from .corpus import Corpus
 from .query import Selection
 from .schema import Fact
@@ -98,7 +99,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                                          shrink_said=bool(shrunk))
     else:
         closing, worked = checks.spend(sel, [t for t, _ in shown])
-    lines, terms = notes.footnote(above + closing)
+    lines, terms = marks.footnote(above + closing)
     figures = notes.figures(view, sel, shown, by == facts_by, names) + scope.explained(loaded, forest)
     block = notes.block(figures, terms, catch_alls,
                         "%s=%s" % (schema.WINDOW_DIM, schema.window_value(sel.facts[0].window)) if sel.facts else "")

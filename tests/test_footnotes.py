@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 import fixtures as fx
-from sa import cli, glossary, grammar, notes, render, schema
+from sa import cli, glossary, grammar, marks, notes, render, schema
 
 STAR = re.escape(glossary.MARKER)
 CATCH_ALL = re.compile(r" \(%s \w+\)$" % grammar.BY)  # a catch-all row's entry: ``no tool (by tool)``
@@ -27,6 +27,8 @@ def _split(out):
 def test_the_marked_terms_and_the_defined_terms_are_one_set(tmp_path, args):
     out = fx.run_cli(*args, "--root", str(fx.cli_corpus(tmp_path)), "-v")[1]
     body, keyed = _split(out)
+    assert body.count(marks.CUE) <= 1  # the first * says where it is explained, where its line holds it
+    body = body.replace(marks.CUE, "")
     folded = ["its %s: " % glossary.AFTER[glossary.key_of(t)] for t in keyed if glossary.key_of(t) in glossary.AFTER]
     assert folded and all(notes.INDENT + f in out for f in folded)  # vacuity guard: folded under its lead's (round 6)
     known = {glossary.printed(t) for t in glossary.GLOSSARY}

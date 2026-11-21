@@ -99,7 +99,7 @@ def context(sel: Selection, more: Optional[Callable[[str], str]] = None,
         ("each change's tokens × calls held", num(r.held), ""),
         ("÷ calls in view", num(r.calls), ""),
         ("= %s" % tables.TOTAL_LABEL[2:], num(r.held / max(r.calls, 1)),
-         "%s = mean measured call size" % tables.OK_MARK),
+         "%s = mean call size" % tables.OK_MARK),
         (added, "= " + num(r.booked), "%s = the %s" % (tables.OK_MARK, LAST_SIZES))])
     held = sum(f.metrics.get(schema.CONTEXT_HELD, 0) for f in sel.window_facts
                if f.kind == schema.INCREMENT and f.dims.get(schema.CAUSE_DIM) == schema.SHRINK)

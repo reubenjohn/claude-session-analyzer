@@ -1,5 +1,4 @@
-"""Depth, on request (UX_PRINCIPLES 2): the ``*`` that marks a coined
-word where it first prints, and ``-v``, which explains ONLY what this
+"""Depth, on request (UX_PRINCIPLES 2): ``-v``, which explains ONLY what this
 screen shows: each figure's working in the run's own numbers, and what
 each marked word and catch-all row means. Narrowing first is how a user
 aims it. The default screen prints ``-v`` as a command that pastes and
@@ -9,7 +8,6 @@ kind of line: the ``by DIM`` command for a table the screen left out.
 A composite row's parts, always beside it, are this module's too
 (``parts``, ``base_parts``). ``glossary.GLOSSARY`` is the one source of
 every definition."""
-import re
 from typing import Dict, List, Sequence, Tuple
 
 from . import glossary, headline, heads, leaves, levers, query, schema, style, tables
@@ -19,37 +17,6 @@ HEAD = "-v: "  # each part of the block opens with it
 # spend's -v: the call totals it leaves out (its terms are worked under the checks)
 OTHERS = "not in %s"
 INDENT = "    "  # a wrapped line's continuation
-
-
-def footnote(lines: List[str]) -> Tuple[List[str], List[str]]:
-    """Each marked glossary term, at its first appearance in ``lines`` (a
-    table's header aside: its rows carry the mark, the residual's always),
-    takes the marker (a padded line gives up one space of its padding, so
-    its columns hold); never inside a line's value spans: a project or a
-    tool named like a term is a value, not the term. A term spelt with
-    ``_`` is found spelt with a space too, and keyed as found. The terms
-    marked, in the order they first appear."""
-    found = []
-    for term in (glossary.printed(t) for t, e in glossary.GLOSSARY.items() if e.marked):
-        word = re.compile(r"(?<![\w=*-])%s(s?)(?![\w=-])" % re.escape(term).replace("_", "[_ ]"))
-        for i, line in enumerate(lines):
-            spans = getattr(line, "values", ())
-            m = None if getattr(line, "role", "") in (style.HEADER, style.HINT, style.NEXT, style.WARN) else next(
-                (m for m in word.finditer(line) if not any(a <= m.start() < b for a, b in spans)), None)
-            if m:
-                found.append((i, m.start(), line[m.start():m.end() - len(m.group(1))]))
-                if line[m.end():m.end() + 1] != glossary.MARKER:
-                    end = m.end()
-                    pad = line.find("  ", end)  # padding gives up a space: the columns hold
-                    pad = len(line) if pad < 0 else pad
-                    text = line[:end] + glossary.MARKER + line[end:pad] + line[pad + 1:]
-
-                    def moved(at: int) -> int:
-                        return at + (end <= at <= pad) if pad < len(line) else at + (at >= end)
-                    lines[i] = style.retag(line, text, [(moved(a), moved(b)) for a, b in spans])
-                break
-    return lines, [term for _, _, term in sorted(found)]
-
 
 
 def _wrapped(text: str, first: str = "  ") -> List[str]:
