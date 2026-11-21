@@ -73,7 +73,7 @@ def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Option
     a part can rise as its population shrinks, and the screen says so. Under a drill pin the figure is a part of that average, never
     called the average: ``Bash:cat: 214 of the 84,709-token average call,
     over 21 calls in 3 windows`` (D-PER-CALL); the in-view line counts
-    its changes (``render.population``)."""
+    its changes (``scope.population``)."""
     calls = (FILTERED % (num(sel.calls or 0), count(read, "call")) if read and read > (sel.calls or 0)
              else count(sel.calls, "call"))
     if sel.drill:

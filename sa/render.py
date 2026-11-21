@@ -2,15 +2,14 @@
 population), answer (headline, lever walk, peak), tables or leaves, one key,
 checks. The tables are grouped here from the selection's facts; its total
 and reconciliation come with it, so nothing here decides the exit status."""
-from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple
 
-from . import checks, glossary, grammar, headline, leaves, notes, query, schema, style, tables, windows
+from . import checks, glossary, grammar, headline, leaves, notes, query, schema, scope, style, tables
 from .corpus import Corpus
 from .query import Selection
 from .schema import Fact
 from .tables import count, num
 
-KEPT = "in view"  # the population line: the windows the time filter and pins kept
 LIMIT = 5  # a default table's rows; ``by DIM`` prints every one
 
 
@@ -80,9 +79,9 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
     # the glosses beside their commands align; one that goes under its command sets no column
     pad = max([len(c) for c, g in ways if len(c) + 2 + len(g) <= tables.WIDTH]
               + [len(inv.command(by=by, verbose=True))])
-    scope = [style.tag(line, style.SCOPE, values=getattr(line, "values", ()))
-             for line in population(view, sel, loaded, inv.since_text is None, forest, names)]
-    above = (scope + [""] + headline.headline(view, sel, forest, names) + next_step(view, sel, by, inv, names)
+    read = [style.tag(line, style.SCOPE, values=getattr(line, "values", ()))
+             for line in scope.population(view, sel, loaded, inv.since_text is None, forest, names)]
+    above = (read + [""] + headline.headline(view, sel, forest, names) + next_step(view, sel, by, inv, names)
              + [""] + body)
     if view.reconciles:  # a trigger's command keeps the pins; none when the pins leave one cause
         closing, worked = checks.context(sel, None if len(query.values(sel.facts, schema.CAUSE_DIM, view.metric)) < 2 else (
@@ -179,57 +178,3 @@ def _total(view: View, sel: Selection) -> Optional[str]:
     if sel.reconciliation.held_holds:
         return "%s = mean call size" % tables.OK_MARK
     return "%s does not match the mean call size (below)" % tables.BAD_MARK
-
-
-# Why a fork in view inherited nothing (``query.orphan_forks``), and what follows; singular, plural.
-ORPHANED = (("parent is missing", "parents are missing"),
-            ("branch call is not found in its parent", "branch calls are not found in their parents"))
-ORPHAN = ("its copy counts as its own", "their copies count as their own")
-
-
-def population(view: View, sel: Selection, loaded: Corpus, since_default: bool = False,
-               forest: Iterable[Fact] = (), names: Optional[Dict[str, str]] = None) -> List[str]:
-    """The scope, first: the read, one line (the files ``--since`` kept, its
-    window and the root; then what it skipped or set aside, corpus-wide,
-    and the files with no call, so no window; a long root on its own line,
-    those on the next), and what the window pins kept: the windows and the
-    facts of the view's carrier; under a drill, every pin, and the changes
-    they keep in the windows that hold them, of the whole windows whose
-    calls the average is over. Under them, when there are any, the
-    compactions read (unpriced) and the forks in view that inherited
-    nothing, a line per reason (``query.orphan_forks``)."""
-    carrier, _window = schema.metric(view.metric).carrier, schema.WINDOW_DIM
-    since = ("of any age" if loaded.since_days is None else "modified in the last %gd%s"
-             % (loaded.since_days, " (default)" if since_default else ""))
-    marks = windows.compactions(loaded)
-    compacted = [style.tag(line, "", values=((0, len(line)),)) for line in [  # no term's first *: the in-view line's
-        "      %s: %s began a new window, %s ended their file; summary calls unrecorded"
-        % (count(sum(marks.values()), "compaction"), num(marks["started"]), num(marks["ended"]))] if marks]
-    plural = schema.PLURAL[carrier]
-    head = "read: %s %s under " % (count(len(loaded.files), "file"), since.replace("modified in the", "from the")
-                                   if loaded.since_days is not None else since)
-    callless = len({f.name for f in loaded.files} - {f.window.file for f in forest})  # read, but no window
-    cut = [text for n, text in ((loaded.skipped_lines, count(loaded.skipped_lines, "line") + " skipped"),
-                                (loaded.duplicate_records, count(loaded.duplicate_records, "repeat") + " skipped"),
-                                (callless, "%s with no call" % num(callless))) if n]
-    root = tables.tilde(loaded.root)  # a value: a directory named like a term is not the term
-    tail = root + ("; " + ", ".join(cut) if cut else "")  # what the read skipped, said when there is any
-    if len(head + tail) > tables.WIDTH:  # a long root on its own line, whole, so it opens as printed
-        read = [head.rstrip()] + [style.tag(part, "", values=((2, 2 + len(root)),))
-                                  for part in tables.broken("  " + root)] + ["  " + ", ".join(cut)] * bool(cut)
-    else:
-        read = [style.tag(head + tail, "", values=((len(head), len(head) + len(root)),))]
-    orphaned = [" " * (len(KEPT) + 2) + "%s whose %s: %s" % (count(n, schema.FORK), why[n > 1], ORPHAN[n > 1])
-                for n, why in zip(query.orphan_forks(sel.window_facts, forest), ORPHANED) if n]
-    if sel.drill:  # every pin named, and what they keep: the changes, in the windows that hold them
-        shown = query.window_count(sel.facts)
-        kept = "%s in %s" % (count(sum(f.kind == carrier for f in sel.facts), plural[:-1], plural),
-                             count(sel.n_windows, _window) if shown == sel.n_windows
-                             else "%s of %s" % (num(shown), count(sel.n_windows, _window)))
-    else:
-        kept = "%s, %s" % (count(sel.n_windows, _window),
-                           count(sum(f.kind == carrier for f in sel.window_facts), plural[:-1], plural))
-    head = "%s%s:" % (KEPT, headline.pins(sel.where, names))
-    lines = [head + " " + kept] if len(head) + 1 + len(kept) <= tables.WIDTH else [  # long pins: what they keep under
-        head, " " * (len(KEPT) + 2) + kept]
-    return read + compacted + lines + orphaned
