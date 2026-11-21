@@ -186,7 +186,8 @@ def recorded(candidate: schema.Candidate) -> str:
     return count(candidate.chars, "character") + other
 
 
-HEAVIEST = "largest first, in characters as recorded"  # the candidates line: which one is heavy
+HEAVIEST = "largest first, in characters"  # the candidates line: which one is heavy, in what unit
+WHY = " (a result's tokens are not recorded)"  # once a screen: why not tokens
 PAD = " " * 6
 
 
@@ -203,9 +204,9 @@ def _evidence(evidence: dict, file: str, said: List[str]) -> Iterator[str]:
     for key, val in evidence.items():
         if key == schema.CANDIDATES:
             how = HEAVIEST if any(c.chars for c in val) else ("" if val else "none")
-            if how not in said:  # said once a screen: the lines under it read alike
-                yield ("%s%s: %s" % (PAD, key, how)).rstrip()
-                said.append(how)
+            # every block says what its lines are; why characters, once a screen
+            yield ("%s%s: %s" % (PAD, key, how + (WHY * (how == HEAVIEST and how not in said)))).rstrip()
+            said.append(how)
             for c in sorted(val, key=lambda c: -(c.chars or -1)):
                 tags = " ".join("%s=%s" % (d, c.dims[d]) for d in ROW_DIMS if d in c.dims)
                 yield ("%s└ %s  %s  %s" % (PAD, _at(c.locator, file), recorded(c), tags)).rstrip()

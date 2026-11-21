@@ -201,10 +201,10 @@ def test_by_change_lists_leaves_with_their_dimensions_and_evidence(tmp_path):
     code, out, err = fx.run_cli("context", "--root", str(root), "by", "change",
                                 "%s=%s" % (schema.REASON_DIM, schema.SEVERAL), window)
     assert code == 0, err
-    assert re.search(r"^\s+%s: %s\n"
+    assert re.search(r"^\s+%s: %s%s\n"
                      r"\s+└ :4  [\d,]+ characters  %s=%s\n"
                      r"\s+└ :5  2 characters  %s=%s %s=Read %s=Read:py$"
-                     % (schema.CANDIDATES, HEAVIEST, CAUSE, schema.USER_TEXT, CAUSE, schema.TOOL_RESULT,
+                     % (schema.CANDIDATES, HEAVIEST, re.escape(leaves_module.WHY), CAUSE, schema.USER_TEXT, CAUSE, schema.TOOL_RESULT,
                         TOOL, HEAD), out, re.M)
     assert out.count("%s:" % schema.CANDIDATES) == 1
     (leaf,) = [l for l in out.splitlines() if fx.LEAF.match(l)]

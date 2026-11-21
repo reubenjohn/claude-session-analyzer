@@ -30,10 +30,10 @@ def test_each_candidate_carries_its_recorded_characters(tmp_path):
     code, out, err = fx.run_cli("context", "--root", str(root), "by", "change", "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS))
     assert code == 0, err
     lines = out.splitlines()
-    at = lines.index(next(l for l in lines if l.strip() == "%s: %s" % (schema.CANDIDATES, leaves.HEAVIEST)))
+    at = lines.index(next(l for l in lines if l.strip() == "%s: %s%s" % (schema.CANDIDATES, leaves.HEAVIEST, leaves.WHY)))
     assert [re.search(r"  ([\d,]+ characters(?: \+ \d+ non-text)?)  ", l).group(1)
             for l in lines[at + 1:at + 4]] == ["1,234 characters", "45 characters + 1 non-text", "7 characters"]
-    assert "token" not in "".join(lines[at:at + 4])  # never converted
+    assert "token" not in "".join(lines[at + 1:at + 4])  # never converted (the header says why not)
 
 
 def test_candidates_print_largest_first(tmp_path):
@@ -62,13 +62,17 @@ def test_a_per_call_leaf_without_its_population_raises(tmp_path):
         leaves.leaves(facts, fx.HELD, None, total)
 
 
-def test_the_candidates_unit_is_on_every_line_and_the_header_once_a_screen(homes):
-    """Round 6: a later candidate list has no header, so each of its lines
-    names its unit (vacuity guard: several lists print)."""
+def test_every_candidate_block_says_its_unit_and_the_screen_why_once(homes):
+    """Round 8: every candidate list opens with its header, unit and
+    order; why characters, not tokens, once a screen (vacuity guard: several
+    lists print); each line still names its unit."""
     import test_screen_budgets as budgets
     out = budgets.ok(homes["realistic"], "context", "by", "change", "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS))
-    heads = [l for l in out.splitlines() if l.strip() == "%s: %s" % (schema.CANDIDATES, leaves.HEAVIEST)]
-    lines = [l for l in out.splitlines() if l.lstrip().startswith("└")]
-    sized = [l for l in lines if re.search(r"└ \S+  [\d,]+ ", l)]
-    assert len(heads) == 1 and len(lines) > 4, out
+    rows = out.splitlines()
+    head = "%s: %s" % (schema.CANDIDATES, leaves.HEAVIEST)
+    heads = [l.strip() for l in rows if l.strip().startswith(head)]
+    blocks = [i for i, l in enumerate(rows) if l.lstrip().startswith("└") and not rows[i - 1].lstrip().startswith("└")]
+    assert len(blocks) > 1 and all(rows[i - 1].strip().startswith(head) for i in blocks), out
+    assert heads == [head + leaves.WHY] + [head] * (len(heads) - 1), heads
+    sized = [l for l in rows if re.search(r"└ \S+  [\d,]+ ", l)]
     assert sized and all(re.search(r"  [\d,]+ characters?", l) for l in sized), sized
