@@ -27,6 +27,9 @@ def _split(out):
 def test_the_marked_terms_and_the_defined_terms_are_one_set(tmp_path, args):
     out = fx.run_cli(*args, "--root", str(fx.cli_corpus(tmp_path)), "-v")[1]
     body, keyed = _split(out)
+    after = [keyed[i] for i in range(1, len(keyed)) if glossary.AFTER.get(glossary.key_of(keyed[i - 1])) == keyed[i]]
+    assert after and set(after) <= set(glossary.AFTER.values())  # vacuity guard: an entry that follows its lead's
+    keyed = [t for t in keyed if t not in after]
     known = {glossary.printed(t) for t in glossary.GLOSSARY}
     spelt = sorted(known | {t.replace("_", " ") for t in known}, key=len, reverse=True)  # as printed
     marked = re.findall(r"(?<![\w-])(%s)s?%s" % ("|".join(map(re.escape, spelt)), STAR), body)
@@ -113,3 +116,15 @@ def test_a_value_named_like_a_term_is_never_marked(tmp_path):
     assert len(rows) == 2 and not any(glossary.MARKER in row for row in rows)  # vacuity guard: both print
     default = fx.run_cli("context", "--root", str(root))[1]
     assert re.search(r"^%s\s" % re.escape(glossary.marked(schema.AMBIGUOUS)), default, re.M)  # the term, a cause
+
+
+def test_an_explanation_prints_plain_with_its_term_underlined():
+    """Round 4: -v's glosses are plain text (an underline vanishes in dim
+    text); each entry underlines what it explains: a term, a figure's word
+    (``calls held``), the entry that follows its lead's (``peak``)."""
+    window = glossary.printed(schema.WINDOW_DIM)
+    lines = notes.block([(notes.CALLS_HELD, "", "the calls a change was held by")], [window])
+    explained = [line for line in lines if not line.startswith(notes.HEAD)]
+    assert explained and all(getattr(line, "role", "") == "" for line in explained)
+    underlined = [line[a:b] for line in explained for a, b in line.terms]
+    assert set(underlined) == {notes.CALLS_HELD, window, glossary.AFTER[schema.WINDOW_DIM]}

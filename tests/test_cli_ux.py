@@ -221,7 +221,7 @@ def test_the_answer_and_checks_words_each_explain(tmp_path):
 
 def test_the_peak_guidance_says_where_to_start_with_no_verdict_number():
     """D-NO-VERDICT: no rot threshold is measured, so the guidance has no figure."""
-    assert glossary.FULLEST[1:] in glossary.GLOSSARY[schema.WINDOW_DIM].surprise  # where -v prints it
+    assert glossary.FULLEST[1:] in glossary.GLOSSARY[schema.PEAK_DIM].surprise  # where -v prints it
     assert glossary.FULLEST and not re.search(r"\d", glossary.FULLEST)
 
 

@@ -90,8 +90,9 @@ def context(sel: Selection, more: Optional[Callable[[str], str]] = None,
     shrink = r.by_cause[schema.SHRINK]
     added = ("tokens added %s - tokens shrunk %s" % (num(r.booked - shrink), num(-shrink)) if shrink
              else "tokens added")  # tokens, the unit of the window sizes: never a table's part of avg
-    split = " + ".join("%s %s" % (what, name) for what, name in (
-        (_rate(r, r.exact), "one source"), (_rate(r, r.ambiguous), schema.AMBIGUOUS), (num(r.shrink), "shrank")))
+    split = " + ".join("%s %s" % (what, name) for what, name in (  # the rates' base said once, in words
+        (_rate(r, r.exact).replace("%)", "% of those calls)"), "one source"), (_rate(r, r.ambiguous), schema.AMBIGUOUS),
+        (num(r.shrink), "shrank")))
     worked = _worked([
         ("each change's tokens × calls held", num(r.held), ""),
         ("÷ calls in view", num(r.calls), ""),

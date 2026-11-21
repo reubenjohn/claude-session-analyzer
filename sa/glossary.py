@@ -44,8 +44,9 @@ GLOSSARY: Dict[str, Term] = {
         "one context window, from its start to its file's end or the next compaction",
         "it starts at a session start, a subagent, a compaction, or a fork or replay (a copy of another"
         " window's context, counted once, as inherited); filter to one with %s; a file with no call is"
-        " no window. Its peak (peak=200K+) is the band its largest call fell in: %s" % (
-            EXAMPLE_WINDOW, FULLEST[0].lower() + FULLEST[1:]), True),
+        " no window" % EXAMPLE_WINDOW, True),
+    schema.PEAK_DIM: Term("the band a window's largest call fell in (peak=200K+)",
+                          FULLEST[0].lower() + FULLEST[1:]),
     schema.REPLAYED: Term("a session that opens by repeating another's records (resumed or branched)",
                           "the repeated records count once, in the file that holds them first;"
                           " the copy is one inherited change; without that file it reads as a"
@@ -85,6 +86,8 @@ GLOSSARY: Dict[str, Term] = {
 }
 
 _KEYS = {printed: key for key, printed in PRINTED.items()}
+# An entry -v prints after another's, wherever that one's term prints: every window has a peak.
+AFTER = {schema.WINDOW_DIM: schema.PEAK_DIM}
 
 
 def key_of(term: str) -> str:

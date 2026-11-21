@@ -90,7 +90,7 @@ not be traced); `-v` works them in this run's numbers:
   tokens added 254,860 - tokens shrunk 300  = 254,560  ✓ = the windows' last sizes
   shrink row: -1,200 (the -300 tokens shrunk × calls held) ÷ 21 calls = -57
   18 calls after their window's first = 21 calls - 3 windows, counted (not tokens)
-    = 6 (33.3%) one source + 9 (50.0%) ambiguous + 3 shrank  ✓
+    = 6 (33.3% of those calls) one source + 9 (50.0%) ambiguous + 3 shrank  ✓
 ```
 
 A material `ambiguous` (10%+ of growth) or `shrink` (1%+) gets a

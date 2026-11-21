@@ -69,7 +69,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
         row("= average call", "84,709", "✓ = mean measured call size"),
         row(added, "= " + format(3 * fx.FINAL_OCCUPANCY + 250000, ",d"), "✓ = the " + checks.LAST_SIZES),
         "  18 calls after their window's first = 21 calls - 3 windows, counted (not tokens)",
-        "    = 6 (33.3%) one source + 9 (50.0%) ambiguous + 3 shrank  ✓"]
+        "    = 6 (33.3% of those calls) one source + 9 (50.0%) ambiguous + 3 shrank  ✓"]
     assert "reconciliation" not in out and "MISMATCH" not in out  # full detail only on failure
     titles = [line.split(":")[0].split("  ")[0] for line in out.splitlines() if line.startswith("by ")]
     for dim in CONTEXT.tables:  # a table, or a line its rows share with the tables repeating it

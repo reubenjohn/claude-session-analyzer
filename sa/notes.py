@@ -69,10 +69,13 @@ def define(term: str, window: str = "") -> List[str]:
 
 
 def _explains(lines: List[str], name: str) -> List[str]:
-    """An explanation's lines, the KEY's, its first underlining ``name``,
-    the term it explains, as the marked term is (``style.Line.terms``)."""
-    return [style.tag(line, style.KEY, terms=((2, 2 + len(name)),) if i == 0 else ())
-            for i, line in enumerate(lines)]
+    """An explanation's lines, plain (an underline would vanish in dim
+    text), its first underlining ``name``, the term it explains, as the
+    marked term is (``style.Line.terms``)."""
+    return [style.tag(line, "", terms=((2, 2 + len(name)),) * (i == 0)) for i, line in enumerate(lines)]
+
+
+CALLS_HELD = "calls held"  # each figure's working uses it: defined once, under the average's
 
 
 def block(figures: Sequence[Tuple[str, str, str]], terms: Sequence[str],
@@ -91,6 +94,8 @@ def block(figures: Sequence[Tuple[str, str, str]], terms: Sequence[str],
         lines.append(style.tag(HEAD + "what the marked words and the catch-all rows mean", style.KEY))
         for term in terms:
             lines += _explains(define(term, window), term)
+            after = glossary.AFTER.get(glossary.key_of(term))
+            lines += _explains(define(after), after) if after else []
         for dim in (d for d in catch_alls if schema.RESIDUAL_NOTES.get(d, ("", []))[1]):
             label = "%s (by %s)" % (schema.residual_label(dim), dim)
             lines += _explains(_wrapped("%s: %s" % (label, schema.residual_cases(dim))), label)
@@ -118,9 +123,9 @@ def figures(view, sel: query.Selection, shown: Sequence[Tuple[query.Table, objec
         what = glossary.printed(glossary.AVERAGE).replace("_", " ") if not sel.drill else (
             "the filtered part, %s" % ", ".join("%s=%s" % (d, schema.residual_label(d) if v is None else value(d, v, names))
                                               for d, v in sel.drill))
-        out.append((what, "its changes' tokens × calls held, summed, ÷ the calls in view" + (
-            "" if facts else "; calls held: the calls from the one a change entered at to its window's end"),
+        out.append((what, "its changes' tokens × %s, summed, ÷ the calls in view" % CALLS_HELD,
                     "%s ÷ %s = %s" % (num(mass), num(sel.calls), num(sel.total))))
+        out += [] if facts else [(CALLS_HELD, "", "the calls from the one a change entered at to its window's end")]
     else:
         out.append((glossary.printed(view.metric), "a call's input tokens, each kind × its price: worked"
                     " under the ✓ line", "summed over the %s: %s" % (count(len(carried), "call"), num(sel.total))))
@@ -141,7 +146,8 @@ def figures(view, sel: query.Selection, shown: Sequence[Tuple[query.Table, objec
                                                           num(top.mass * sel.calls), num(sel.calls), num(top.mass))))
         out.append(("share", "a row ÷ its table's = 100% row", "%s: %s ÷ %s = %s" % (
             value(grouped.dim, top.value, names), num(top.mass), num(grouped.base), pct(grouped.share(top.mass)))))
-    windowed = next(((t, c) for t, c in shown if c and any(r.kind == query.REGULAR for r in t.rows)), None)
+    windowed = next(((t, c) for t, c in shown if any(n == glossary.AVG_CALL or n == tables.AVG_CALL for n, _ in c or ())
+                     and any(r.kind == query.REGULAR for r in t.rows)), None)  # only where the column prints
     if windowed:
         grouped, _ = windowed
         top = next(r for r in grouped.rows if r.kind == query.REGULAR)
