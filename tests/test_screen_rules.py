@@ -9,7 +9,8 @@ from types import SimpleNamespace
 import pytest
 
 import fixtures as fx
-from sa import cli, glossary, grammar, headline, render, schema, tables
+from test_screen_budgets import ok as screen
+from sa import cli, glossary, grammar, headline, heads, render, schema, tables
 
 CONTEXT, SPEND = grammar.VIEWS[1], grammar.VIEWS[0]
 
@@ -133,3 +134,10 @@ def test_the_next_step_goes_where_the_mass_is_a_catch_all_of_one_cause():
     assert lines == [render.NEXT + inv.command(add=[(schema.TOOL_DIM, schema.residual_label(schema.TOOL_DIM))])]
     lines, inv = step([schema.TOOL_RESULT, schema.STARTING_CONTEXT])  # vacuity guard: the same mass, two causes
     assert lines == [render.NEXT + inv.command(add=[(schema.TOOL_DIM, "Bash")])]
+
+
+
+def test_a_command_named_other_says_beside_it_what_made_it_other(homes):
+    out = screen(homes["triggers"], CONTEXT, grammar.BY, schema.COMMAND_DIM)
+    rows = [line for line in out.splitlines() if re.match(r"^\w+:%s " % heads.OTHER, line)]
+    assert rows and all(line.endswith("  " + glossary.OTHER_GLOSS) for line in rows), out  # vacuity guard: one prints

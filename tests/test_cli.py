@@ -35,7 +35,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
         schema.SESSION_START, schema.FORK, glossary.GROWTH, levers.LARGEST, schema.SHRINK, glossary.MARKER)  # a start by its typable value
     assert fx.average(out) == [answer[0]]  # the level is the first line, not a line of its own
     assert re.search(r"^%s\s+84,333\s+99\.5%%  %s$" % (  # one base, and its gloss
-        schema.STARTING_CONTEXT, re.escape(render.GLOSSES[schema.STARTING_CONTEXT])), out, re.M)
+        schema.STARTING_CONTEXT, re.escape(notes.GLOSSES[schema.STARTING_CONTEXT])), out, re.M)
     assert read == "read: %d files from the last 7d (default) under %s; 1 with no call" % (
         len(loaded.files), root)  # nothing skipped or duplicated: nothing said; the empty file is no window
     assert kept == "in view: 3 windows%s, %d %s%s; %s" % (  # a note after the line it fits on

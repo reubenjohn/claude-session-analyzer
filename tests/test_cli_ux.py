@@ -129,7 +129,7 @@ def test_a_marked_entry_has_both_parts_and_every_cause_row_a_gloss():
     (``test_screen_layout``: every field prints on some screen)."""
     marked = [e for e in glossary.GLOSSARY.values() if e.marked]
     assert marked and all(e.meaning and e.surprise for e in marked)  # vacuity guard: there are some
-    assert set(render.GLOSSES) == set(schema.CAUSES)
+    assert set(notes.GLOSSES) == set(schema.CAUSES)
 
 
 def test_v_defines_a_marked_word_from_the_glossary_and_explain_is_refused_naming_v(tmp_path):
@@ -212,7 +212,7 @@ def test_the_answer_and_checks_words_each_explain(tmp_path):
     out = fx.run_cli("context", "--root", str(root))[1]
     for word in (glossary.GROWTH, schema.REPLIES):
         assert re.search(r"(?<![\w_])%s(?![\w_])" % re.escape(word), out), word  # vacuity guard: printed
-    assert re.search(r"^%s\s.*%%  %s$" % (schema.REPLIES, re.escape(render.GLOSSES[schema.REPLIES])), out, re.M)
+    assert re.search(r"^%s\s.*%%  %s$" % (schema.REPLIES, re.escape(notes.GLOSSES[schema.REPLIES])), out, re.M)
     verbose = fx.run_cli("context", "--root", str(root), "-v")[1]
     assert "\n  18 calls after their window's first = 21 calls - 3 windows, " in fx.worked(verbose)
     assert levers.WITHIN in out and glossary.GROWTH not in glossary.GLOSSARY  # plain words, no entry, no *

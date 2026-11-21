@@ -75,8 +75,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                 body += tables.table(
                     grouped, view.metric, None if by else LIMIT, total=total, names=names,
                     counts=counts, more=inv.command(by=dim), parts=notes.parts(sel, dim, view.metric),
-                    glosses=GLOSSES if dim == schema.CAUSE_DIM else dict({  # shrink's, above its = average call
-                        schema.SHRINK: GLOSSES[schema.SHRINK]} if total else {}, **subagents(sel, dim, names)),
+                    glosses=notes.glosses(sel, grouped, names, total is not None),
                     pin=inv.command(add=[(dim, schema.residual_label(dim))]), causes=causes and dim != schema.CAUSE_DIM,
                     base_parts=notes.base_parts(sel, dim, view.metric), signed=not closed) + (
                     [WHOLE_WINDOWS if sel.drill else WINDOW_ROWS] * any(n == tables.AVG_CALL for n, _ in counts or ())
@@ -110,19 +109,6 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
     tail = [line for c, gloss in ways for line in notes.pointer(c, gloss, pad)] + (block if verbose else deeper)
     sep = [""] if not tail and above[-1] else []  # the ways deeper and the checks share a section
     return lines[:len(above)] + tail + sep + lines[len(above):] + (worked if verbose else [])
-
-
-def subagents(sel: Selection, dim: str, names: Optional[Dict[str, str]] = None) -> Dict[str, str]:
-    """In a window table, a subagent's window's gloss: its subagent as
-    the subagent table prints it (the row's value stays the typable id)."""
-    if dim != schema.WINDOW_DIM:
-        return {}
-    return {schema.window_value(f.window): tables.value(schema.SUBAGENT_DIM, f.dims[schema.SUBAGENT_DIM], names)
-            for f in sel.window_facts if f.dims.get(schema.SUBAGENT_DIM)}
-
-
-# A cause's gloss beside its row, where the line has room: never a synonym (UX_PRINCIPLES 2).
-GLOSSES = {c: glossary.GLOSSARY[c].gloss for c in schema.CAUSES if glossary.GLOSSARY[c].gloss}
 
 
 def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Counts]:

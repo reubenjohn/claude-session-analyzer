@@ -13,7 +13,7 @@ import re
 import textwrap
 from typing import Dict, List, Sequence, Tuple
 
-from . import glossary, headline, leaves, levers, query, schema, style, tables
+from . import glossary, headline, heads, leaves, levers, query, schema, style, tables
 from .tables import WIDTH, count, num, pct, value
 
 HEAD = "-v: "  # each part of the block opens with it
@@ -222,3 +222,29 @@ def parts(sel: query.Selection, dim: str, metric: str) -> List[Tuple[str, float]
         return []
     return [(r.value, r.mass) for r in query.group(lacking, by, metric, sel.calls).rows
             if r.kind == query.REGULAR]
+
+
+# A cause's gloss beside its row, where the line has room: never a synonym (UX_PRINCIPLES 2).
+GLOSSES = {c: glossary.GLOSSARY[c].gloss for c in schema.CAUSES if glossary.GLOSSARY[c].gloss}
+
+
+def glosses(sel: query.Selection, grouped: query.Table, names: Dict[str, str] = None,
+            closing: bool = False) -> Dict[str, str]:
+    """What prints beside a table's rows: each cause's gloss in the cause
+    table; elsewhere the shrink's above the table's ``closing`` row, a
+    window's subagent, and what makes a command ``<tool>:other``."""
+    if grouped.dim == schema.CAUSE_DIM:
+        return GLOSSES
+    others = {r.value: glossary.OTHER_GLOSS for r in grouped.rows if grouped.dim == schema.COMMAND_DIM
+              and r.kind == query.REGULAR and r.value.endswith(":" + heads.OTHER)}
+    return dict({schema.SHRINK: GLOSSES[schema.SHRINK]} if closing else {}, **subagents(sel, grouped.dim, names),
+                **others)
+
+
+def subagents(sel: query.Selection, dim: str, names: Dict[str, str] = None) -> Dict[str, str]:
+    """In a window table, a subagent's window's gloss: its subagent as
+    the subagent table prints it (the row's value stays the typable id)."""
+    if dim != schema.WINDOW_DIM:
+        return {}
+    return {schema.window_value(f.window): tables.value(schema.SUBAGENT_DIM, f.dims[schema.SUBAGENT_DIM], names)
+            for f in sel.window_facts if f.dims.get(schema.SUBAGENT_DIM)}

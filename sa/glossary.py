@@ -107,6 +107,8 @@ def marked(term: str) -> str:
     return printed(term) + MARKER if entry and entry.marked else printed(term)
 
 
+# Beside a ``<tool>:other`` row (``heads.OTHER``): what made it no first word or file type.
+OTHER_GLOSS = "a path, cd or rm alone, or an open quote"
 COMMAND_FORM = " (Bash:cat, Read:py: first word or file type)"  # where command first prints
 # The front door: no arguments, or -h (``grammar.parse``); 25 lines (UX_PRINCIPLES' budget).
 HELP = """\

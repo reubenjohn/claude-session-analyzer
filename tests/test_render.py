@@ -6,7 +6,7 @@ import re
 import pytest
 
 import fixtures as fx
-from sa import cli, glossary, grammar, headline, leaves, levers, query, render, schema, tables
+from sa import cli, glossary, grammar, headline, leaves, levers, notes, query, render, schema, tables
 from sa.schema import Locator
 
 ROWS = [query.Row("a", 60, 2, query.REGULAR), query.Row("b", 30, 1, query.REGULAR),
@@ -169,16 +169,16 @@ def test_a_row_named_like_a_cause_folds_and_gets_no_note_outside_the_cause_table
     causes = [schema.STARTING_CONTEXT, schema.AMBIGUOUS]
     rows = [query.Row("a", 60, 2, query.REGULAR)] + [query.Row(cause, 10, 1, query.REGULAR) for cause in causes]
     assert DIM != schema.CAUSE_DIM  # vacuity guard
-    lines = tables.table(query.Table(DIM, rows, 80), M, limit=1, glosses=render.GLOSSES)
+    lines = tables.table(query.Table(DIM, rows, 80), M, limit=1, glosses=notes.GLOSSES)
     assert [l.split()[0] for l in lines[1:]] == ["a", "+%d" % len(causes), tables.BASE_LABEL.split()[0]]
-    kept = tables.table(query.Table(schema.CAUSE_DIM, rows, 80), M, limit=1, glosses=render.GLOSSES)
+    kept = tables.table(query.Table(schema.CAUSE_DIM, rows, 80), M, limit=1, glosses=notes.GLOSSES)
     assert [l.split()[0] for l in kept[1:len(rows) + 1]] == ["a"] + causes
-    assert all(l.endswith(render.GLOSSES[c]) for l, c in zip(kept[2:], causes))
+    assert all(l.endswith(notes.GLOSSES[c]) for l, c in zip(kept[2:], causes))
 
 
 def test_the_ambiguous_entry_names_every_declared_reason_and_the_gloss_none():
     """The gloss beside the row is a few words; ``-v`` the reasons."""
-    entry, gloss = glossary.GLOSSARY[schema.AMBIGUOUS], render.GLOSSES[schema.AMBIGUOUS]
+    entry, gloss = glossary.GLOSSARY[schema.AMBIGUOUS], notes.GLOSSES[schema.AMBIGUOUS]
     meaning = entry.meaning + " " + entry.surprise  # -v prints both: the sentence, then the cases
     assert len(schema.REASONS) > 1 and all(reason in meaning for reason in schema.REASONS)
     assert gloss and not any(reason in gloss for reason in schema.REASONS)
