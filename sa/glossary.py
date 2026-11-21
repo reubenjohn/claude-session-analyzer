@@ -124,7 +124,7 @@ Follow each screen's next command down to what to cut; its checks (✓) say what
   %(p)s context                             the answer and its tables
   %(p)s context by tool                     one table, every row: no +N more
   %(p)s context by peak,project             several tables, one after another
-  %(p)s context tool=Bash command=Bash:cat  filter to rows you saw (DIM=VALUE); they combine
+  %(p)s context tool=Bash command=Bash:cat  filters (DIM=VALUE) as printed; each must match
   %(p)s context tool=Bash by change         each change to a window's context, at file:line
   %(p)s spend by subagent                   what each subagent cost
 
@@ -134,7 +134,7 @@ DIM: %(w)s;
      context only: %(i)s
 by change (context), by call (spend): not a table but each change or call, with its file:line
 
---since Nd|all   files modified in the last N days, or all of them (default 7d)
+--since Nd|all   files modified in the last N days, read whole (old lines too), or all (default 7d)
 --root DIR       the transcripts' directory (default ~/.claude/projects)
 --color auto|always|never""" % {"p": PROG, "v": __version__, "w": ", ".join(d + " (main: the session itself)" * (d == schema.SUBAGENT_DIM)
                                                   for d in schema.WINDOW_DIMENSIONS), "i": ", ".join(

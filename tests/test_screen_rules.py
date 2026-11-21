@@ -141,3 +141,12 @@ def test_a_command_named_other_says_beside_it_what_made_it_other(homes):
     out = screen(homes["triggers"], CONTEXT, grammar.BY, schema.COMMAND_DIM)
     rows = [line for line in out.splitlines() if re.match(r"^\w+:%s " % heads.OTHER, line)]
     assert rows and all(line.endswith("  " + glossary.OTHER_GLOSS) for line in rows), out  # vacuity guard: one prints
+
+
+def test_help_says_filters_all_must_match_and_since_reads_whole_files():
+    """Raised in rounds 1, 3 and 5: AND, not OR, in plain words on the
+    line that combines two filters; --since picks files, each read whole."""
+    combined = [line for line in glossary.HELP.splitlines() if line.count("=") >= 3 and "%s " % glossary.PROG in line]
+    assert len(combined) == 1 and combined[0].endswith("each must match"), combined
+    since = next(line for line in glossary.HELP.splitlines() if line.startswith("--since"))
+    assert "whole" in since and "modified" in since
