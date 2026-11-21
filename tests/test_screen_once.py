@@ -7,7 +7,8 @@ it, a folded part's pin under them. Corpora and helpers are
 ``test_screen_budgets``'s."""
 import re
 
-from sa import grammar, schema, tables
+import fixtures as fx
+from sa import glossary, grammar, schema, tables
 from test_screen_budgets import CONTEXT, SCREENS, at, homes, ok, parsed_tables, runs, sections  # noqa: F401
 
 CAUSE = "%s %s  " % (grammar.BY, schema.CAUSE_DIM)
@@ -70,3 +71,35 @@ def test_a_catch_all_whose_parts_fold_names_the_pin_that_lists_them(homes):
         assert command == grammar.run(CONTEXT, "%s=%s" % (schema.COMMAND_DIM, label)), (lines[i], command)
         causes = dict(parsed_tables(runs(home, command)[1]))[schema.CAUSE_DIM]
         assert len(causes) >= int(re.search(r" (\d+) more ", lines[i]).group(1)) + 1, causes
+
+
+def _table(out, dim):
+    """The section a ``by DIM`` table heads, header to blank line, its
+    terms' markers aside (a term is marked where it first prints)."""
+    table = next(s for s in out.split("\n\n") if s.startswith("%s %s  " % (grammar.BY, dim)))
+    return re.sub(r" +", " ", table.replace(glossary.MARKER, ""))
+
+
+def test_by_a_list_prints_each_table_in_order_as_by_alone_does(tmp_path):
+    """``by DIM,DIM`` prints those tables one after another, in the order
+    given, each as ``by DIM`` alone prints it; a repeated ``by`` is the same
+    list; the facts are no table, so never in a list."""
+    root = str(fx.cli_corpus(tmp_path))
+    dims = (schema.PEAK_DIM, schema.PROJECT_DIM)
+    code, out, err = fx.run_cli("context", "--root", root, grammar.BY, ",".join(dims))
+    assert code == 0, err
+    heads = [re.match(r"%s (\w+)  " % grammar.BY, s).group(1) for s in out.split("\n\n")
+             if re.match(r"%s \w+  " % grammar.BY, s)]
+    assert heads == list(dims)  # vacuity guard: both print, in order, and no other table
+    for i, dim in enumerate(dims):  # past the first, without the rows a screen prints once
+        alone = _table(fx.run_cli("context", "--root", root, grammar.BY, dim)[1], dim).splitlines()
+        once = [k for k, line in enumerate(alone) if line.startswith((schema.SHRINK + " ", tables.TOTAL_LABEL))]
+        assert len(once) >= 2  # vacuity guard: the shrink row and the = average call, on their own
+        gloss = [k + 1 for k in once if alone[k + 1:k + 2] and alone[k + 1].startswith(" ")]
+        assert _table(out, dim).splitlines() == [line for k, line in enumerate(alone)
+                                                 if not i or k not in once + gloss]
+    assert fx.run_cli("context", "--root", root, grammar.BY, dims[0], grammar.BY, dims[1])[1] == out
+    for listed in (dims[0] + "," + grammar.FACTS["context"], grammar.FACTS["context"] + "," + dims[0]):
+        code, said, err = fx.run_cli("context", "--root", root, grammar.BY, listed)
+        assert code == 2 and not said and len(err.splitlines()) <= 2
+        assert "%s %s" % (grammar.BY, grammar.FACTS["context"]) in err
