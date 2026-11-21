@@ -92,6 +92,18 @@ every run while a session is live. Corrupt or unwritable: a fresh read.
 best of 3: 7.1s before, 2.9s cold, 2.4s warm. Budget: warm read within
 0.6x cold (`tests/test_cache.py`).
 
+*Amended 2026-11-21 (owner-authorized latency round; opus concurs):* the
+cache was the transcripts' size (705M of 733M, 552 files, on a 96%-full
+disk). zlib REJECTED: level 1 cuts it to 241M, but a warm read is 0.72x a
+fresh parse (budget 0.6x) and the write adds ~13s to a cold `--since all`.
+Instead the reader sets aside the heaviest fields no stage reads
+(`corpus.UNREAD`: `toolUseResult`, `attachment`, an api-request-blob's
+`message`, ...) as each line parses, so fresh and cached records are equal
+by construction; no module names one (`tests/test_cache.py`). 705M -> 263M
+(7d: 113M -> 49M); warm `context --since all` 9.0-9.9s -> 7.4s, every
+screen and the sweep byte-identical on a frozen copy. Measuring a set-aside
+field takes a `json.loads` of the line, never `read_lines`.
+
 ## Rulings — 2026-11-16, the repo (phase 2) (moved 2026-11-20, verbatim)
 
 Each DECIDED (orchestrator, by principle N; owner to review); N is

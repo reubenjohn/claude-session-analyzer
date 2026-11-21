@@ -118,20 +118,39 @@ def agent_type(path: Path) -> Optional[str]:
     return kind if isinstance(kind, str) and kind else None
 
 
+# Fields Claude Code writes that no stage reads, set aside as each line is
+# parsed, so the parsed records (and ``cache``'s copy) hold what is read:
+# record type -> its unread top-level keys (``None``: any type). The
+# heaviest only, measured on this machine's corpus (552 files, 2026-11-21:
+# 49% of the parsed bytes, 61% with an api-request-blob's message, its
+# request's whole payload). No module names one (``tests/test_cache.py``);
+# measuring one takes a ``json.loads`` of the line, never ``read_lines``.
+UNREAD = {None: ("toolUseResult", "attachment", "rendered", "shape", "wireToolInputs", "params",
+                 "serverClassifierContext", "tail", "cacheControl"),
+          "api-request-blob": ("message",)}
+
+
 def read_lines(path: Path) -> Iterator[Tuple[int, Optional[dict]]]:
-    """``(physical line number, parsed object)`` for every line of one file.
+    """``(physical line number, parsed object)`` for every line of one file,
+    without its ``UNREAD`` fields.
 
     Lines that are blank, unparseable, or parse to a non-object yield
     ``None`` so the caller can count them; the line number of every later
     record is unaffected (the Phase 0 sweep had 2 unparseable lines).
     """
+    anywhere = UNREAD[None]
     with path.open(encoding="utf-8", errors="replace") as handle:
         for line_no, line in enumerate(handle, 1):
             try:
                 data = json.loads(line)
             except ValueError:
                 data = None
-            yield line_no, data if isinstance(data, dict) else None
+            if not isinstance(data, dict):
+                yield line_no, None
+                continue
+            for key in anywhere + UNREAD.get(data.get("type"), ()):
+                data.pop(key, None)
+            yield line_no, data
 
 
 def parse(path: Path) -> Tuple[List[Tuple[int, dict]], int]:

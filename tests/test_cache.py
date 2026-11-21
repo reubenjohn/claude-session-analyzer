@@ -3,10 +3,12 @@ what a fresh read prints, byte for byte; a file that changed is reread; a
 corrupt entry or another version's directory is a fresh read; a warm read
 parses no transcript and is faster than a cold one (UX_PRINCIPLES budgets:
 time to first screen)."""
+import ast
 import gc
 import json
 import os
 import time
+from pathlib import Path
 
 import pytest
 
@@ -189,3 +191,24 @@ def test_a_warm_read_is_within_budget_of_a_cold_one(tmp_path, cached, monkeypatc
     finally:
         gc.enable()
     assert warm < WARM_OVER_COLD * cold, (warm, cold)
+
+
+def test_no_module_reads_a_field_the_reader_sets_aside(tmp_path):
+    """``corpus.UNREAD`` is set aside before anything (the cache included)
+    sees a record, so a module that read one would read nothing: no string
+    constant in the package outside ``corpus`` names one."""
+    unread = {key for keys in corpus.UNREAD.values() for key in keys}
+    named = set()
+    for source in Path(corpus.__file__).parent.glob("*.py"):
+        if source.name != "corpus.py":
+            named |= {node.value for node in ast.walk(ast.parse(source.read_text()))
+                      if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+    assert "type" in named and unread  # vacuity guard: the package's keys were collected
+    assert not (unread - {"message"}) & named, unread & named  # a call's message is read; a blob's never:
+    assert not (set(corpus.UNREAD) - {None}) & named  # no module names the types whose fields are set aside
+    path = tmp_path / "a.jsonl"
+    record = dict({key: 1 for key in unread}, type="api-request-blob", uuid="u")
+    fx.write_jsonl(path, [record, dict(record, type="assistant")])
+    blob, call = [data for _, data in corpus.read_lines(path)]
+    assert blob == {"type": "api-request-blob", "uuid": "u"}
+    assert call == {"type": "assistant", "uuid": "u", "message": 1}  # a call's message is read
