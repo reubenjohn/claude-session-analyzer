@@ -50,7 +50,7 @@ population. Under it: starting context by `started_by`, then growth down
 `View.levers` (context `tool`, `command`; spend `subagent`) whatever
 `by` shows. `*` marks terms, not values. A pin omits every
 table and lever whose facts share one value (a command implies its
-tool); the headline names a pin. `glossary` drives `-v`, `*`.
+tool); the in-view line names every pin, once. `glossary` drives `-v`, `*`.
 Both identities hold by construction (`walk`): MISMATCH is a bug, exit 1.
 
 ## Non-negotiables

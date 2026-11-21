@@ -30,6 +30,8 @@ from .tables import count, num
 AMBIGUOUS_MATERIAL = 0.10  # of growth (D-AMBIGUOUS-OF-GROWTH): an ambiguous share worth its own line
 SHRINK_MATERIAL = 0.01     # likewise, |shrink|
 OK = "%s numbers add up" % tables.OK_MARK
+LAST_SIZES = "windows' last sizes"  # what the changes sum to: each window's size at its end
+CHECKED = "%s over %s: rows to the average call, changes to each window's last size"
 INDENT = "  "
 
 
@@ -84,8 +86,7 @@ def context(sel: Selection, more: Optional[Callable[[str], str]] = None,
     r = sel.reconciliation
     if not r.holds:
         return _reconciliation(r), []
-    lines = [style.tag("%s over %s in view: rows to the average call, changes to final window sizes" % (
-        OK, count(sel.n_windows, "window")), style.GOOD)] + _material(sel, more, said)
+    lines = [style.tag(CHECKED % (OK, count(sel.n_windows, "window")), style.GOOD)] + _material(sel, more, said)
     shrink = r.by_cause[schema.SHRINK]
     added = ("tokens added %s - tokens shrunk %s" % (num(r.booked - shrink), num(-shrink)) if shrink
              else "tokens added")  # tokens, the unit of the window sizes: never a table's part of avg
@@ -95,8 +96,14 @@ def context(sel: Selection, more: Optional[Callable[[str], str]] = None,
         ("each change's tokens × calls held", num(r.held), ""),
         ("÷ calls in view", num(r.calls), ""),
         ("= %s" % tables.TOTAL_LABEL[2:], num(r.held / max(r.calls, 1)),
-         "%s same as the mean measured call size" % tables.OK_MARK),
-        (added, "= " + num(r.booked), "%s same as the final window sizes" % tables.OK_MARK)])
+         "%s = mean measured call size" % tables.OK_MARK),
+        (added, "= " + num(r.booked), "%s = the %s" % (tables.OK_MARK, LAST_SIZES))])
+    held = sum(f.metrics.get(schema.CONTEXT_HELD, 0) for f in sel.window_facts
+               if f.kind == schema.INCREMENT and f.dims.get(schema.CAUSE_DIM) == schema.SHRINK)
+    if shrink and not sel.drill:  # the tokens shrunk, as the tables' shrink row counts them: per call
+        worked.append(style.tag("%sthe %s row: those %s tokens × calls held, %s, ÷ %s = %s" % (
+            INDENT, schema.SHRINK, num(shrink), num(held), count(r.calls, "call"), num(held / max(r.calls, 1))),
+            style.KEY))
     worked += [style.tag(line, style.KEY) for line in (
         "%s%s = %s - %s, counted (not tokens)" % (INDENT, gaps(r.intervals), count(r.calls, "call"),
                                                   count(r.windows, "window")),
@@ -111,7 +118,7 @@ def _material(sel: Selection, more: Optional[Callable[[str], str]], said: bool =
     or a shrink at or beyond ``SHRINK_MATERIAL`` of the average before
     shrink, ``!`` and the command that shows what it holds (``more``, given
     the cause; none when the cause is pinned)."""
-    ambiguous, grown = headline.untraced(sel)
+    ambiguous, grown = headline.untraced(sel, sel.facts)  # the view's own: as every figure, its population
     lines = []
     share = ambiguous / grown if grown else 0
     of = headline.OF_GROWTH % tables.pct(share)

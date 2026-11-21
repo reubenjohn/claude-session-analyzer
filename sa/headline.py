@@ -58,7 +58,7 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
     elif top is not None and added:
         rows.append(("largest " + levers[0], top.mass, None, _name(top, levers, names) + path))
     heads = [part for text in line.split("\n") for part in textwrap.wrap(
-        text, tables.WIDTH, subsequent_indent="    ", break_on_hyphens=False)]
+        text, tables.WIDTH - len(glossary.MARKER), subsequent_indent="    ", break_on_hyphens=False)]  # room for a *
     return [style.tag(part, style.HEADLINE) for part in heads] + _block(rows, extra)
 
 
@@ -89,7 +89,7 @@ def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Option
     else:
         line = "%s %s %s, over %s in %s" % (
             glossary.printed(glossary.AVERAGE).replace("_", " "), num(sel.total), spec.unit,
-            calls, count(sel.n_windows, "window") + pins(sel.window_where, names))
+            calls, count(sel.n_windows, "window"))
     head, _, rest = line.partition("\n")
     return head + ("" if sel.reconciliation.holds else " (reconciliation MISMATCH below)") + _ + rest
 
@@ -100,7 +100,8 @@ FILTERED = "%s of %s"  # a window pin's calls, of those read: the average is ove
 def _total_line(view, sel: Selection, spec: schema.Metric, names: Names = None) -> str:
     """A summed view's total and the population it is over."""
     name = glossary.printed(view.metric)
-    line = "%s: %s" % (name, num(sel.total)) + ("" if spec.unit == name else " " + spec.unit)
+    line = "%s: %s" % (name, num(sel.total)) + ("" if spec.unit == name else " " + spec.unit) + (
+        ", output not counted," if view.metric == schema.SPEND else "")  # what -v's "not in spend" says
     if not view.reconciles or sel.drill:
         return line + " " + over(sel, spec.carrier, names)
     return line + " across " + count(sel.n_windows, schema.WINDOW_DIM) + (
@@ -123,10 +124,13 @@ def _block(rows: List[Tuple[str, float, Optional[float], str]], extra: List[str]
     lines = []
     for i, (what, mass, share, source) in enumerate(rows):
         text = "  %-*s  %*s" % (width, what, figures, num(mass)) + ("  %5s" % pct(share) if share is not None else "")
-        start = len(text) + 2
-        text += "  " + source if source else ""
         free = not source.startswith(SUM)
-        lines.append(style.tag(text.rstrip(), "", values=((start, len(text)),) if free else ()))
+        if source and len(text) + 2 + len(source) > tables.WIDTH:  # a long source: its own line, under
+            lines += [text, style.tag("    " + source, "", values=((4, 4 + len(source)),) if free else ())]
+        else:
+            start = len(text) + 2
+            text += "  " + source if source else ""
+            lines.append(style.tag(text.rstrip(), "", values=((start, len(text)),) if free else ()))
         if i == 0:
             lines += ["  " + line for line in extra]
     return lines
@@ -184,12 +188,12 @@ def copied(sel: Selection, forest: List[Fact]) -> List[str]:
 STARTING = (schema.STARTING_CONTEXT, schema.INHERITED)  # the causes that enter as a window starts
 
 
-def untraced(sel: Selection) -> Tuple[float, float]:
-    """The whole windows' ``ambiguous`` and their growth before shrink, each
-    per call (D-AMBIGUOUS-OF-GROWTH): ambiguity is only ever growth, so
-    growth is the base its share is read against."""
+def untraced(sel: Selection, facts: Optional[List[Fact]] = None) -> Tuple[float, float]:
+    """The whole windows' ``ambiguous`` (or ``facts``', the view's) and their
+    growth before shrink, each per call (D-AMBIGUOUS-OF-GROWTH): ambiguity
+    is only ever growth, so growth is the base its share is read against."""
     held = {}
-    for f in sel.window_facts:
+    for f in sel.window_facts if facts is None else facts:
         if f.kind == schema.INCREMENT:
             cause = f.dims.get(schema.CAUSE_DIM)
             held[cause] = held.get(cause, 0) + f.metrics.get(schema.CONTEXT_HELD, 0)
@@ -203,15 +207,14 @@ UNTRACED = "not traced to one source"
 
 
 def over(sel: Selection, carrier: str, names: Names = None) -> str:
-    """``over N <carrier>s [where <drill pins>] in M windows``, M of the
-    selection's when a drill shows fewer. The drill pins are named here
-    only: this is the one count they narrow."""
+    """``over N <carrier>s in M windows``, M of the selection's when a
+    drill shows fewer; the in-view line names the pins (one place)."""
     shown, windows = query.window_count(sel.facts), count(sel.n_windows, "window")
     if shown != sel.n_windows:
         windows = "%s of %s" % (num(shown), windows)
     n = sum(f.kind == carrier for f in sel.facts)
     facts = count(n, schema.PLURAL[carrier][:-1], schema.PLURAL[carrier])
-    return "over %s%s in %s%s" % (facts, pins(sel.drill, names), windows, pins(sel.window_where, names))
+    return "over %s in %s" % (facts, windows)
 
 
 def pins(pairs: List[Tuple[str, str]], names: Names = None) -> str:
