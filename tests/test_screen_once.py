@@ -9,7 +9,7 @@ import re
 
 import fixtures as fx
 from sa import glossary, grammar, schema, tables
-from test_screen_budgets import CONTEXT, SCREENS, at, homes, ok, parsed_tables, runs, sections  # noqa: F401
+from test_screen_budgets import CONTEXT, SCREENS, at, ok, parsed_tables, runs, sections
 
 CAUSE = "%s %s  " % (grammar.BY, schema.CAUSE_DIM)
 

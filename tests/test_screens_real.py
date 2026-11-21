@@ -8,7 +8,7 @@ import shlex
 
 import fixtures as fx
 from sa import checks, glossary, grammar, render, schema, tables
-from test_screen_budgets import (CONTEXT, ERROR_LINES, MORE, PROG, SPEND, homes, ok, parsed_tables,  # noqa: F401
+from test_screen_budgets import (CONTEXT, ERROR_LINES, MORE, PROG, SPEND, ok, parsed_tables,
                                  runs, sa, suggested)
 
 

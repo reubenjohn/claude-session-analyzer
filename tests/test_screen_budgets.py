@@ -45,8 +45,9 @@ def _load_resync():
     return module
 
 
-@pytest.fixture(scope="module")
-def homes(tmp_path_factory):
+def build_homes(tmp_path_factory):
+    """The matrix's corpora, each under its own HOME: ``conftest.homes``
+    builds them once a session, so every module's screens share ``sa``'s cache."""
     fixture = tmp_path_factory.mktemp("fixture").resolve()
     _load_resync().build(fixture)
     homes = {"fixture": str(fixture)}

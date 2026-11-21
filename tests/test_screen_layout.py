@@ -10,7 +10,7 @@ import pytest
 
 import fixtures as fx
 from sa import checks, glossary, grammar, headline, leaves, notes, query, schema, style, tables
-from test_screen_budgets import (CONTEXT, FOOTER, PROG, SCREENS, SPEND, at, homes, ok,  # noqa: F401
+from test_screen_budgets import (CONTEXT, FOOTER, PROG, SCREENS, SPEND, at, ok,  # noqa: F401
                                  parsed_tables)
 
 M = fx.DELTA  # the increment metric
