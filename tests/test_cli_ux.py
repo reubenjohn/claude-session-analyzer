@@ -145,20 +145,29 @@ def test_v_defines_a_marked_word_from_the_glossary_and_explain_is_refused_naming
 
 
 def test_top_level_help_teaches_the_views_the_workflow_and_the_flags():
-    """-h layers: the two questions, spend first, then context with its
-    premise (cost aside); the broad-to-narrow path, a pin defined at its
-    first use; a few flags. No arguments prints it too."""
+    """-h layers: what each view helps cut, spend first, then context with
+    its premise (cost aside); the read's defaults and the flags that change
+    them; the broad-to-narrow path, a filter defined at its first use; -v
+    after the path, apart, naming no mark the reader has not met. No
+    arguments prints it too."""
     code, out, err = fx.run_cli("-h")
     assert code == 0, err
     assert out.rstrip("\n") == grammar.HELP and fx.run_cli()[1] == out
-    questions = [re.search(r"^  (%s)  .+\?" % v, out, re.M) for v in grammar.VIEWS]
-    assert all(questions) and len(questions) == len(cli.VIEWS) == 2  # vacuity guard: both asked
-    assert [q.group(1) for q in sorted(questions, key=lambda q: q.start())] == ["spend", "context"]
-    asked = {q.group(1): q.group(0) for q in questions}
-    assert "Cost aside" in asked["context"] and "aside" not in asked["spend"]  # the premise is context's
-    assert "(DIM=VALUE)" in out  # pin is defined at its first use
+    views = [re.search(r"^  (%s)  +\S.+$" % v, out, re.M) for v in grammar.VIEWS]
+    assert all(views) and len(views) == len(cli.VIEWS) == 2  # vacuity guard: both said
+    assert [q.group(1) for q in sorted(views, key=lambda q: q.start())] == ["spend", "context"]
+    said = {q.group(1): q.group(0) for q in views}
+    assert "cost aside" in said["context"] and "aside" not in said["spend"]  # the premise is context's
+    read = out.split("\n\n")[1]
+    assert "default:" in read and "--root" in read and "--since" in read  # a default, and how to change it
+    assert "(DIM=VALUE)" in out  # a filter is defined at its first use
     assert "%s context %s=Bash %s=Bash:" % (cli.PROG, schema.TOOL_DIM, schema.COMMAND_DIM) in out  # the levers
-    assert "by %s" % grammar.FACTS["context"] in out and " -v " in out
+    assert "by %s" % grammar.FACTS["context"] in out and "by %s" % grammar.FACTS["spend"] in out
+    sections = out.split("\n\n")
+    path = next(s for s in sections if "%s context %s %s" % (cli.PROG, grammar.BY, schema.TOOL_DIM) in s)
+    verbose = next(s for s in sections if "-v" in s and cli.PROG not in s)
+    assert "%s context" % cli.PROG in path and "-v" not in path  # -v apart from the path, after it
+    assert glossary.MARKER not in verbose and "-v" in verbose  # no mark before the reader met one
     for flag in ("--since", "--root", "--color", "-v"):
         assert flag in out, flag
     for retired in grammar.RETIRED:

@@ -32,7 +32,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
            names: Optional[Dict[str, str]] = None) -> List[str]:
     """Every line of the view, in reading order: the scope, the answer
     (headline, lever walk, next command), the tables a pin left open (``by
-    DIM`` one whole, or the facts), the ways deeper as commands (``by DIM``,
+    DIM`` one whole, ``by DIM,DIM`` each so in turn, or the facts), the ways deeper as commands (``by DIM``,
     ``-v`` and its cost, or its block), then the checks, no blank between."""
     spec = schema.metric(view.metric)
     facts_by = grammar.FACTS[inv.view]
@@ -43,7 +43,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                              LIMIT, lambda w: inv.command(by=schema.WINDOW_DIM) if w is None else inv.command(
                                  by=facts_by, add=[(schema.WINDOW_DIM, w)]), tables.tilde(loaded.root)) + [""]
     else:
-        dims = [by] if by else headline.open_dims(sel, view.tables, spec.carrier)
+        dims = by.split(",") if by else headline.open_dims(sel, view.tables, spec.carrier)
         above, repeats, printed = None, [], []
         for dim in dims:
             grouped = query.group(sel.facts, dim, view.metric, sel.calls)
@@ -68,7 +68,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                     catch_alls.append(dim)
                 body += tables.table(
                     grouped, view.metric, None if by else LIMIT,
-                    total=_total(view, sel) if dim in (schema.CAUSE_DIM, by) else None, names=names,
+                    total=_total(view, sel) if dim == schema.CAUSE_DIM or by else None, names=names,
                     counts=counts, more=inv.command(by=dim), parts=_parts(sel, dim, view.metric),
                     glosses=GLOSSES if dim == schema.CAUSE_DIM else None,
                     pin=inv.command(add=[(dim, schema.residual_label(dim))])) + (

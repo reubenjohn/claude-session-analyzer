@@ -204,7 +204,7 @@ ERRORS = [(word,) for word in sorted(grammar.RETIRED)] + [(CONTEXT, word) for wo
     (CONTEXT, "%s=%s" % (schema.PEAK_DIM, "999K")),
     (SPEND, "%s=%s" % (schema.CAUSE_DIM, schema.REPLIES)),             # a dimension the view lacks
     (CONTEXT, "--since", "week"), (CONTEXT, schema.TOOL_DIM), (CONTEXT, grammar.BY),
-    (CONTEXT, grammar.BY, schema.TOOL_DIM, grammar.BY, schema.COMMAND_DIM)]     # J4: its example runs
+    (CONTEXT, grammar.BY, "%s,%s" % (schema.TOOL_DIM, grammar.FACTS[CONTEXT]))]  # the facts in a list: its example runs
 
 
 @pytest.mark.parametrize("args", ERRORS + [(CONTEXT, "%s=zzz" % schema.PROJECT_DIM, "%s=Bash" % schema.TOOL_DIM),

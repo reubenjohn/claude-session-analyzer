@@ -1,7 +1,10 @@
 """The command line's one grammar, ``HELP``'s usage line (UX_PRINCIPLES 1:
 whatever the output names is valid input, verbatim). ``DIM=VALUE`` is a
-pin: repeatable, every one holds. ``by DIM`` prints that one table whole;
-``by change`` (context) and ``by call`` (spend) list the facts. ``by`` is
+pin, printed as a filter: repeatable, every one holds. ``by DIM`` prints
+that one table whole; ``by DIM,DIM`` those tables one after another, in
+the order given (``Args.by`` keeps the list, comma-joined; a repeated
+``by`` adds to it, a table once); ``by change`` (context) and ``by call``
+(spend) list the facts, on their own, never in a list. ``by`` is
 the only keyword: any other bare word is refused with the nearest valid
 input. No arguments, or ``-h``, prints ``HELP`` and exits 0.
 
@@ -31,22 +34,24 @@ RETIRED = {"--where": "write DIM=VALUE alone, no flag: tool=Bash",
            "explain": "add -v to any command: it explains that screen"}
 
 HELP = """\
-usage: %(p)s spend|context [by DIM] [DIM=VALUE ...] [-v] [--since Nd|all]   v%(v)s
+usage: %(p)s spend|context [by DIM,...] [DIM=VALUE ...] [-v] [--since Nd|all]   v%(v)s
 
-Reads your Claude Code transcripts (~/.claude/projects, the last 7 days)
-and answers two questions:
-  spend    What did my sessions cost? Each call's input, weighted by price.
-  context  Cost aside, is context degrading the model? What an average call
-           held, and what put it there.
+Reads your Claude Code transcripts (default: ~/.claude/projects, the last 7 days;
+change with --root, --since) and shows what to cut:
+  spend    to spend less: each call's input, weighted by price
+  context  so the model keeps track, cost aside: what an average call held,
+           and what put it there
 
-Start broad, then narrow; each screen suggests the next command and ends
-with its checks (✓): what it verified, in plain words.
+Follow each screen's suggested next command from the answer down to what to
+cut; each ends with its checks (✓): what it verified, in plain words.
   %(p)s context                             the answer and its tables
-  %(p)s context by tool                     one table, every row
-  %(p)s context tool=Bash command=Bash:cat  pin rows you saw (DIM=VALUE); all pins hold
-  %(p)s context tool=Bash by change         the changes, file:line (spend: by call)
-  %(p)s context tool=Bash -v                -v: how any screen is computed, what * marks
-  %(p)s spend by subagent                   what each subagent cost
+  %(p)s context by tool                     focus on one table, every row
+  %(p)s context by peak,project             several tables, one after another
+  %(p)s context tool=Bash command=Bash:cat  filter to rows you saw (DIM=VALUE); they combine
+  %(p)s context tool=Bash by change         each change, with its file:line to open
+  %(p)s spend by subagent                   what each subagent cost; by call lists each call
+
+Add -v to any command: how its figures are computed and checked, and what its terms mean.
 
 DIM: %(w)s;
      context only: %(i)s
@@ -165,21 +170,20 @@ def parse(argv: Sequence[str]) -> Args:
             raise UsageError("unknown flag %s%s" % (word, "; did you mean %s?" % near[0] if near else ""),
                              "flags: -v, --since, --root, --color; see %s -h" % PROG)
         elif word == BY:
-            if "by" in found:
-                then = [w for w in words[:1] if w in schema.KIND_DIMENSIONS[carrier(view)] + (FACTS[view],)]
-                raise UsageError("one by per command: by %s already" % found["by"], (
-                    "the next table, on its own: " if then else "e.g. ") + run(view, BY, (then or [found["by"]])[0]))
-            if not words:
+            if not words or not words[0].strip(","):
                 raise UsageError("by needs a table: by DIM, or by %s" % FACTS[view],
                                  "dimensions: " + ", ".join(schema.KIND_DIMENSIONS[carrier(view)]))
-            what = words.pop(0)
-            if what in FACTS.values() or what in ("fact", "facts", "changes", "calls"):
-                if what not in (FACTS[view],):
-                    raise UsageError("%s lists its %s: by %s" % (view, schema.PLURAL[carrier(view)],
-                                                                 FACTS[view]), "e.g. " + run(view, BY, FACTS[view]))
-                found["by"] = what
-            else:
-                found["by"] = _dimension(what, view)
+            listed = [w for w in str(found.get("by", "")).split(",") + words.pop(0).split(",") if w]
+            for what in listed:
+                if what in FACTS.values() or what in ("fact", "facts", "changes", "calls"):
+                    if what != FACTS[view]:
+                        raise UsageError("%s lists its %s: by %s" % (view, schema.PLURAL[carrier(view)],
+                                                                     FACTS[view]), "e.g. " + run(view, BY, FACTS[view]))
+                    if len(listed) > 1:
+                        raise UsageError("by %s lists the %s on its own, never with a table" % (
+                            what, schema.PLURAL[carrier(view)]), "e.g. " + run(view, BY, what))
+            dims = [w if w == FACTS[view] else _dimension(w, view) for w in listed]
+            found["by"] = ",".join(d for i, d in enumerate(dims) if d not in dims[:i])  # a table once
         elif eq:
             pins.append((_dimension(flag, view), inline))
         elif word in schema.DIMENSIONS:

@@ -43,6 +43,31 @@ def test_by_refuses_what_is_neither_the_facts_nor_a_dimension_naming_both(tmp_pa
         _answers(*fx.run_cli("context", "--root", str(root), grammar.BY, by))  # vacuity guard
 
 
+def _table(out, dim):
+    """The section a ``by DIM`` table heads, header to blank line."""
+    return next(s for s in out.split("\n\n") if s.startswith("%s %s  " % (grammar.BY, dim)))
+
+
+def test_by_a_list_prints_each_table_in_order_as_by_alone_does(tmp_path):
+    """``by DIM,DIM`` prints those tables one after another, in the order
+    given, each as ``by DIM`` alone prints it; a repeated ``by`` is the same
+    list; the facts are no table, so never in a list."""
+    root = str(fx.cli_corpus(tmp_path))
+    dims = (schema.PEAK_DIM, schema.PROJECT_DIM)
+    code, out, err = fx.run_cli("context", "--root", root, grammar.BY, ",".join(dims))
+    assert code == 0, err
+    heads = [re.match(r"%s (\w+)  " % grammar.BY, s).group(1) for s in out.split("\n\n")
+             if re.match(r"%s \w+  " % grammar.BY, s)]
+    assert heads == list(dims)  # vacuity guard: both print, in order, and no other table
+    for dim in dims:
+        assert _table(out, dim) == _table(fx.run_cli("context", "--root", root, grammar.BY, dim)[1], dim)
+    assert fx.run_cli("context", "--root", root, grammar.BY, dims[0], grammar.BY, dims[1])[1] == out
+    for listed in (dims[0] + "," + grammar.FACTS["context"], grammar.FACTS["context"] + "," + dims[0]):
+        code, said, err = fx.run_cli("context", "--root", root, grammar.BY, listed)
+        assert code == 2 and not said and len(err.splitlines()) <= 2
+        assert "%s %s" % (grammar.BY, grammar.FACTS["context"]) in err
+
+
 def test_unknown_dimension_is_refused(tmp_path):
     root = fx.cli_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "colour=red")
