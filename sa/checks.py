@@ -126,15 +126,16 @@ def _material(sel: Selection, more: Optional[Callable[[str], str]], said: bool =
     ambiguous, grown = headline.untraced(sel, sel.facts)  # the view's own: as every figure, its population
     lines = []
     share = ambiguous / grown if num(grown) != "0" else 0  # a share of a base that prints 0: none
-    of = headline.OF_GROWTH % tables.pct(share)
+    # one sentence, the ambiguous row's own figure and its base: on trigger, ``!`` and what shows it
+    what = "%s %s = %s %s" % (schema.AMBIGUOUS, num(ambiguous), headline.OF_GROWTH % tables.pct(share), num(grown))
     if share >= AMBIGUOUS_MATERIAL and more:
-        lines += [style.tag(line, style.WARN) for line in tables.command_lines(
-            "%s! %s %s: " % (INDENT, of, headline.UNTRACED), more(schema.AMBIGUOUS))]
+        lines += [style.tag(line, style.WARN) for line in style.command_lines(
+            "%s! %s: " % (INDENT, what), more(schema.AMBIGUOUS))]
     elif share and not said and (schema.CAUSE_DIM, schema.AMBIGUOUS) not in sel.drill:
-        lines.append("%s%s: %s (%s), %s" % (INDENT, schema.AMBIGUOUS, of, num(grown), headline.UNTRACED))
+        lines.append("%s%s, %s" % (INDENT, what, headline.UNTRACED))
     trigger = shrinking(sel, more)
     if trigger and not shrink_said:  # one line: the share, its threshold, what shows it
-        lines += [style.tag(line, style.WARN) for line in tables.command_lines(
+        lines += [style.tag(line, style.WARN) for line in style.command_lines(
             "%s! %s %s of the average, %s: " % ((INDENT, schema.SHRINK) + trigger[:2]), trigger[2])]
     return lines
 

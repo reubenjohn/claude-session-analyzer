@@ -38,7 +38,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
             for line in scope.population(view, sel, loaded, inv.since_text is None, forest, names)]
     if not sel.n_windows:  # nothing to show, so nothing to check: the wider read, when there is one
         wider = loaded.since_days is not None and inv._replace(since_text=grammar.ALL).command(by=by)
-        return read + ["", NOTHING] + (_command(tables.command_lines(NEXT, wider)) if wider else [])
+        return read + ["", NOTHING] + (_command(style.command_lines(NEXT, wider)) if wider else [])
     shown, body, catch_alls, ways = [], [], [], []
     if by == facts_by:
         pinned = [i for d, v in sel.where for i in (d,) + (grammar.IMPLIES.get(d, ()) if v is not None else ())]
@@ -193,7 +193,7 @@ def next_step(view: View, sel: Selection, by: Optional[str], inv: grammar.Invoca
             add = [(dim, tables.value(dim, top.value, names))]
         if add:
             break
-    return _command(tables.command_lines(NEXT, inv.command(by=facts_by if by == facts_by or not add else None,
+    return _command(style.command_lines(NEXT, inv.command(by=facts_by if by == facts_by or not add else None,
                                                            add=add)))
 
 

@@ -49,7 +49,7 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
             rows.append((glossary.GROWTH, grown, (added - mass) / added, levers.LARGEST + "%s %s" % (
                 _name(top, dims, names), num(top.mass)) + path if top else ""))
         if shrunk(view, sel):
-            rows.append((schema.SHRINK, sel.total - added, SIGNED, "! %s, %s: %s" % trigger if trigger else ""))
+            rows.append((schema.SHRINK, sel.total - added, SIGNED, "! %s, %s: %s" % trigger if trigger else SHARES % num(added)))
     elif top is not None and added:  # the catch-all the next step follows, where it outweighs the top
         rest = levers.followed(sel, dims[0], view.metric, spec.carrier)
         rows.append((schema.residual_label(dims[0]), rest.mass, None, "more than the largest %s, %s %s" % (
@@ -62,6 +62,7 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
 
 
 SIGNED = "-"  # a signed row's share: in none
+SHARES = "the shares above: of %s, before shrink"  # beside the headline's shrink row: their base
 
 
 def shrunk(view, sel: Selection) -> float:
@@ -93,8 +94,7 @@ def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Option
             "the " * (not filtered and sel.n_windows > 1) + count(sel.n_windows, "window"))
         grown = untraced(sel)[1] if (schema.CAUSE_DIM, schema.AMBIGUOUS) in sel.drill else 0
         if num(grown) != "0":  # the ambiguous pin's share of growth; none of a base that prints 0
-            line += "\n  = %s (%s): growth %s" % (OF_GROWTH % pct(sel.total / grown),
-                                                 num(grown), UNTRACED)
+            line += "\n  = %s %s, %s" % (OF_GROWTH % pct(sel.total / grown), num(grown), UNTRACED)
     else:
         line = "%s %s %s, over %s in %s" % (
             glossary.printed(glossary.AVERAGE).replace("_", " "), num(sel.total), spec.unit,
@@ -145,7 +145,7 @@ def _block(rows: List[Tuple[str, float, Optional[float], str]], extra: List[str]
         free = not source.startswith((SUM, "!"))
         lead, run, command = source.partition(glossary.PROG)
         if source and len(text) + 2 + len(source) > tables.WIDTH:  # a long source: its own line, under
-            lines += [text] + ([style.tag(part, "") for part in tables.command_lines("    " + lead, run + command)]
+            lines += [text] + ([style.tag(part, "") for part in style.command_lines("    " + lead, run + command)]
                                if run else [style.tag("    " + source, "", values=((4, 4 + len(source)),) if free else ())])
         else:
             start = len(text) + 2

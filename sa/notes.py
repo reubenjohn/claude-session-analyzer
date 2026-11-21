@@ -167,7 +167,7 @@ def pointer(command: str, gloss: str, pad: int = 0) -> List[str]:
     """A way deeper as a command that pastes and runs, its gloss beside it,
     at the column ``pad``, where the line has room, else under it: the
     glosses beside their commands align."""
-    first = tables.command_lines("", command)
+    first = style.command_lines("", command)
     if gloss and len(first) == 1 and max(pad, len(command)) + 2 + len(gloss) <= tables.WIDTH:
         first = [command.ljust(pad) + "  " + gloss]
     elif gloss:
@@ -246,9 +246,10 @@ def glosses(sel: query.Selection, grouped: query.Table, names: Dict[str, str] = 
 
 
 def subagents(sel: query.Selection, dim: str, names: Dict[str, str] = None) -> Dict[str, str]:
-    """In a window table, a subagent's window's gloss: its subagent as
-    the subagent table prints it (the row's value stays the typable id)."""
+    """In a window table, a window's gloss: its subagent as the subagent
+    table prints it, ``main`` too (the row's value stays the typable id)."""
     if dim != schema.WINDOW_DIM:
         return {}
-    return {schema.window_value(f.window): tables.value(schema.SUBAGENT_DIM, f.dims[schema.SUBAGENT_DIM], names)
-            for f in sel.window_facts if f.dims.get(schema.SUBAGENT_DIM)}
+    sub = schema.SUBAGENT_DIM
+    return {schema.window_value(f.window): tables.value(sub, f.dims[sub], names) if f.dims.get(sub)
+            else schema.residual_label(sub) for f in sel.window_facts}

@@ -18,7 +18,8 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from . import glossary, grammar, query, schema, style
 from .schema import Fact
-from .tables import OK_MARK, BAD_MARK, WIDTH, broken, command_lines, count, num, value
+from .style import command_lines
+from .tables import OK_MARK, BAD_MARK, WIDTH, broken, count, num, value
 
 HELD = "calls held"  # the column of the calls that held a change
 DIMENSIONS = "dimensions"  # a row's own, as pins: every one but those pinned, so each pastes as printed

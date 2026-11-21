@@ -85,14 +85,15 @@ def test_the_checks_say_what_is_checked_and_material_uncertainty_its_own(homes):
         flagged = [l for l in last[1:] if l.lstrip().startswith("!")]
         assert bool(flagged) is material and len(last) == 1 + len(flagged), last
         for line in flagged:
-            said = float(re.search(r"! ([\d.]+)% of growth", line).group(1))
+            said = float(re.search(r"! %s [\d,]+ = ([\d.]+)%% of growth" % schema.AMBIGUOUS, line).group(1))
             assert abs(said - 100 * share) < 0.2, (line, share)  # the screen's own rounded figures
             command = line[line.index(PROG):]
             assert "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS) in command and grammar.BY not in command
             assert ok(homes[corpus], *shlex.split(command)[len(PROG.split()):])  # a short screen: its tables
         bare = fx.closing(ok(homes[corpus], CONTEXT, grammar.BY, schema.TOOL_DIM))  # no cause table: said here
         assert bare[1:] == [] if not share else re.match(
-            r"^  ! [\d.]+% of growth " if material else r"^  %s: [\d.]+%% of growth \(" % schema.AMBIGUOUS,
+            (r"^  ! %s [\d,]+ = [\d.]+%% of growth " if material else r"^  %s [\d,]+ = [\d.]+%% of growth [\d,]+, ")
+            % schema.AMBIGUOUS,
             bare[1]), bare
     assert seen == {True, False}  # vacuity guard: both arms
     spent = ok(homes["fixture"], grammar.VIEWS[0]).splitlines()
@@ -124,7 +125,7 @@ def test_a_mistake_keeps_only_the_words_that_read_right(homes):
     home = homes["realistic"]
     tool, command = schema.TOOL_DIM, schema.COMMAND_DIM
     for args, said in ((("contxt", "--were", "tol=Bash"), "did you mean %s" % CONTEXT),
-                       (("%s %s=Bash" % (CONTEXT, tool),), "separate words: %s" % grammar.run(CONTEXT, "%s=Bash" % tool)),
+                       (("%s %s=Bash" % (CONTEXT, tool),), "as separate words: %s" % grammar.run(CONTEXT, "%s=Bash" % tool)),
                        ((CONTEXT, "%s=Bash" % tool, "%s=Read" % tool), "keep one"),
                        ((CONTEXT, "%s=none" % command), grammar.quote("%s=%s" % (command, schema.residual_label(command)))),
                        ((CONTEXT, grammar.BY, grammar.FACTS[SPEND]), grammar.FACTS[CONTEXT])):

@@ -41,7 +41,7 @@ that narrows it, run by run, to something you can fix:
 average context per call* 84,709 tokens, over 21 calls in 3 windows
   starting_context*    84,333  99.5%  = session_start 84,000 + fork 333
   growth after start      433   0.5%  largest: Bash 214, of which Bash:pytest 214
-  shrink*                 -57      -
+  shrink*                 -57      -  the shares above: of 84,766, before shrink
 → next: python3 -m sa context tool=Bash
 ```
 

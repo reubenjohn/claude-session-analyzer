@@ -7,7 +7,7 @@ import re
 import pytest
 
 import fixtures as fx
-from sa import checks, cli, glossary, grammar, headline, levers, notes, render, schema, tables, walk
+from sa import checks, cli, glossary, grammar, headline, levers, notes, render, schema, scope, tables, walk
 from sa.schema import INCREMENT
 
 CONTEXT, SPEND = cli.VIEWS["context"], cli.VIEWS["spend"]
@@ -30,14 +30,15 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     assert len(windows) == 3 and tables.num(sum(held) / len(held)) == "84,709"
     assert re.search(r"^%s\s+84,333\s" % schema.STARTING_CONTEXT, out, re.M)
     assert first == ("%s84,709 %s, over %d calls in 3 windows; %s%s 84,333 99.5%% = %s 84,000"
-                     " + %s 333; %s 433 0.5%% %sBash 214, of which Bash:pytest 214; %s%s -57 -") % (
+                     " + %s 333; %s 433 0.5%% %sBash 214, of which Bash:pytest 214; %s%s -57 - %s") % (
         fx.total_line(CONTEXT.metric), fx.unit(CONTEXT.metric), len(held), schema.STARTING_CONTEXT, glossary.MARKER,
-        schema.SESSION_START, schema.FORK, glossary.GROWTH, levers.LARGEST, schema.SHRINK, glossary.MARKER)  # a start by its typable value
+        schema.SESSION_START, schema.FORK, glossary.GROWTH, levers.LARGEST, schema.SHRINK, glossary.MARKER,
+        headline.SHARES % "84,766")  # a start by its typable value; the shares' base beside the shrink
     assert fx.average(out) == [answer[0]]  # the level is the first line, not a line of its own
     assert re.search(r"^%s\s+84,333\s+99\.5%%  %s$" % (  # one base, and its gloss
         schema.STARTING_CONTEXT, re.escape(notes.GLOSSES[schema.STARTING_CONTEXT])), out, re.M)
-    assert read == "read: %d files from the last 7d (default) under %s; 1 with no call" % (
-        len(loaded.files), root)  # nothing skipped or duplicated: nothing said; the empty file is no window
+    assert read == "read: %d files %s in the last 7d (default) under %s; %s" % (
+        len(loaded.files), scope.CHANGED, root, scope.CALLLESS % 1)  # nothing skipped or duplicated: nothing said; the empty file is no window
     assert kept == "in view: 3 windows%s, %d %s%s; %s" % (  # a note after the line it fits on
         glossary.MARKER, sum(f.kind == INCREMENT for f in facts), schema.PLURAL[INCREMENT], glossary.MARKER,
         "1 fork whose parent is missing: its copy counts as its own")
@@ -48,7 +49,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     # The cause table closes with its rows' sum, the average, against the
     # mean call; the summed total, then the gaps, are the two checks lines, last.
     assert re.search(r"^%s\s+84,709\s+%s = mean call size$" % (tables.TOTAL_LABEL, tables.OK_MARK), out, re.M)
-    trigger = "  ! 31.1%% of growth not traced to one source: %s context %s=%s --root %s" % (
+    trigger = "  ! %s 135 = %s 433: %s context %s=%s --root %s" % (schema.AMBIGUOUS, headline.OF_GROWTH % "31.1%",
         grammar.PROG, schema.CAUSE_DIM, schema.AMBIGUOUS, root)  # ~135 of the ~433 growth (D-AMBIGUOUS-OF-GROWTH)
     assert fx.checks(fx.joined(out)) == (  # what is checked, in plain words; the trigger: its share of growth
         checks.CHECKED % (checks.OK, "3 windows") + "\n" + trigger)

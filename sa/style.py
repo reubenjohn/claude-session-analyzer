@@ -25,10 +25,12 @@ the ``Bash`` of ``Bash:sed``, the headline's walk.
 
 Prose wraps here too, one rule for every line: never between a number
 and the word after it (``wrap``), and, for a line of clauses, after a
-clause's comma first (``clauses``)."""
+clause's comma first (``clauses``); a command is never broken where
+it fits a line of its own (``command_lines``)."""
 import math
 import os
 import re
+import shlex
 import textwrap
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -200,6 +202,7 @@ class Painter:
         return text
 
 
+WIDTH = 100  # every line's budget (UX_PRINCIPLES)
 GLUE = "\0"  # holds a number to its noun while textwrap breaks between words
 
 
@@ -222,3 +225,26 @@ def clauses(text: str, width: int, indent: str = "    ") -> List[str]:
         else:
             lines += wrap(clause, width, indent if lines else "", indent)
     return lines
+
+
+def command_lines(lead: str, command: str, indent: str = "    ") -> List[str]:
+    """``lead`` then ``command`` on its line when both fit the budget, else
+    the command whole on the next, indented, so it pastes as printed; only
+    one wider than a line on its own (a long ``--root``) breaks, between
+    words (a flag kept with its value), with a shell's `` \\`` continuation,
+    so it still pastes and runs."""
+    if len(lead + command) <= WIDTH:
+        return [lead + command]
+    if lead.strip() and len(indent + command) <= WIDTH:
+        return [lead.rstrip(), indent + command]
+    words: List[str] = []
+    for word in shlex.split(command, posix=False):  # quotes kept: a quoted word stays whole
+        words[-1:] = [words[-1] + " " + word] if words and words[-1].startswith("--") and " " not in words[-1] \
+            else words[-1:] + [word]
+    lines, line = [], lead
+    for word in words:
+        if line.strip() and len(line) + 1 + len(word) + 2 > WIDTH:
+            lines.append(line + " \\")
+            line = indent
+        line += ("" if line.endswith(" ") or not line else " ") + word
+    return lines + [line]

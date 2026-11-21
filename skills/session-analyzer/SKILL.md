@@ -83,7 +83,7 @@ not be traced); `-v` works them in this run's numbers:
 <!-- example: context -v | ✓ numbers add up -->
 ```
 ✓ numbers add up over 3 windows: rows to the average, changes to each window's last size
-  ! 31.1% of growth not traced to one source: python3 -m sa context cause=ambiguous
+  ! ambiguous 135 = 31.1% of growth 433: python3 -m sa context cause=ambiguous
   each change's tokens × calls held         1,778,890
   ÷ calls in view                                  21
   = average context per call                   84,709  ✓ = mean measured call size

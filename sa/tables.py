@@ -12,13 +12,12 @@ A line is a ``str``; one that styles is a ``style.Line`` naming its role,
 which ``style`` paints only when the CLI asks for it, so every test
 compares plain text. Home printed as ``~`` is ``paths``'."""
 import re
-import shlex
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import glossary, query, schema, style
 from .paths import HOME_NOTE, home
 
-WIDTH = 100  # every line's budget (UX_PRINCIPLES)
+WIDTH = style.WIDTH
 BASE_LABEL = "= 100%"  # the row every share is of
 TOTAL_LABEL = "= " + glossary.printed(glossary.AVERAGE).replace("_", " ")  # the row a whole-window cause table closes with: its rows add up to it
 OK_MARK, BAD_MARK = "✓", "✗"
@@ -111,23 +110,6 @@ def broken(text: str, after: str = "/") -> List[str]:
     return parts + [text]
 
 
-def command_lines(lead: str, command: str, indent: str = "    ") -> List[str]:
-    """``lead`` then ``command`` within the line budget, broken between
-    words (a flag kept with its value) with a shell's `` \\`` continuation
-    when it must be, so it still pastes and runs."""
-    words: List[str] = []
-    for word in shlex.split(command, posix=False):  # quotes kept: a quoted word stays whole
-        words[-1:] = [words[-1] + " " + word] if words and words[-1].startswith("--") and " " not in words[-1] \
-            else words[-1:] + [word]
-    lines, line = [], lead
-    for word in words:
-        if line.strip() and len(line) + 1 + len(word) + 2 > WIDTH:
-            lines.append(line + " \\")
-            line = indent
-        line += ("" if line.endswith(" ") or not line else " ") + word
-    return lines + [line]
-
-
 def table(grouped: query.Table, metric: str, limit: Optional[int], total: Optional[str] = None,
           names: Optional[Dict[str, str]] = None, counts: Optional[Counts] = None,
           more: str = "", parts: Sequence[Tuple[str, float]] = (),
@@ -201,7 +183,7 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
 
     def under(text: str, hint: bool) -> List[str]:  # a note on its own lines, a command painted as one
         return [style.tag(part, style.HINT if hint else "", values=((part.find(glossary.PROG), len(part)),) * (
-            hint and glossary.PROG in part)) for part in (command_lines("    ", text) if hint else ["    " + text])]
+            hint and glossary.PROG in part)) for part in (style.command_lines("    ", text) if hint else ["    " + text])]
 
     lines = [style.tag(line(heading, 0, "share" if regular or within else ""), style.HEADER)]
     mass, at = width + 2, width + sum(w + 2 for w in widths) + 2  # the figures' spans: mass and share
