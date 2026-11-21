@@ -121,3 +121,18 @@ def test_a_window_rows_avg_call_is_its_own_average_when_pinned(tmp_path):
     for dim in (schema.SESSION_DIM, schema.PEAK_DIM):  # J1: a call's size is no cost, so context only
         spend = fx.run_cli("spend", "--root", str(root), "--since", "all", "by", dim)[1]
         assert tables.AVG_CALL not in spend and tables.title(dim) in spend
+
+
+def test_a_window_rows_avg_call_working_says_the_shrink_its_part_of_avg_leaves_in(tmp_path):
+    """Round 6: a row's part of avg is before shrink, its calls' sizes after:
+    -v's avg call working states the gap, and it is the arithmetic gap."""
+    root = str(fx.cli_corpus(tmp_path))
+    said = 0
+    for dim in schema.WINDOW_DIMENSIONS:
+        out = fx.run_cli("context", "--root", root, "by", dim, "-v")[1]
+        m = re.search(r"^    .+: ([\d,]+) ÷ [\d,]+ = [\d,]+; sizes = .+ ([\d,]+) - ([\d,]+) shrunk$", out, re.M)
+        if m:
+            sizes, part, shrunk = (int(g.replace(",", "")) for g in m.groups())
+            assert abs(part - shrunk - sizes) <= 1, m.group(0)
+            said += 1
+    assert said, "no window table's working names a shrink"  # vacuity guard: the fixture has one

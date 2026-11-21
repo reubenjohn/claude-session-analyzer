@@ -155,9 +155,12 @@ def figures(view, sel: query.Selection, shown: Sequence[Tuple[query.Table, objec
         top = next(r for r in grouped.rows if r.kind == query.REGULAR)
         mine = [f.metrics[schema.CONTEXT_TOKENS] for f in sel.window_facts
                 if f.kind == schema.CALL and f.dims.get(grouped.dim) == top.value]
+        gap = top.mass * (sel.calls or 0) - sum(mine)  # a whole row's held before shrink, less its sizes: its shrink
         out.append((glossary.printed(glossary.AVG_CALL), "a window row's calls' sizes summed ÷ its own calls",
                     "%s: %s ÷ %s = %s" % (value(grouped.dim, top.value, names), num(sum(mine)), num(len(mine)),
-                                          num(sum(mine) / max(len(mine), 1)))))
+                                          num(sum(mine) / max(len(mine), 1))) + (
+                        "; sizes = part of avg's %s - %s shrunk" % (num(top.mass * sel.calls), num(gap))
+                        if not sel.drill and num(gap) != "0" else "")))
     return out
 
 
