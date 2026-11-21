@@ -209,3 +209,11 @@ def test_every_printed_sum_adds_up_as_printed_where_a_part_takes_the_rounding(ho
             assert drift == 0 if exact else drift <= (len(parts) + 1) / 2, (args, what, parts, whole)
             kinds.add((exact, what.split()[0]))
     assert {(True, "by"), (True, "="), (True, tables.OK_MARK), (True, "-v"), (False, "by")} <= kinds, kinds  # vacuity
+
+
+def test_the_huge_corpus_prints_ten_digit_figures_and_long_project_names(homes):
+    """Vacuity guard for the matrix on ``corpora.huge``: its screens do
+    carry the widths they are there to test."""
+    out = ok(homes["huge"], SPEND, "-v") + ok(homes["huge"], CONTEXT, grammar.BY, schema.PROJECT_DIM)
+    assert re.search(r"\b\d,\d{3},\d{3},\d{3}\b", out), out
+    assert re.search(r"^~-work-\S{60,}", out, re.M), out  # a project name wider than its figures leave room for

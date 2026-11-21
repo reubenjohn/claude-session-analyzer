@@ -8,10 +8,11 @@ Budgets, hard gates: the default ``context`` on the fixture corpus (46 lines,
 no line printed whatever is asked. P1: every suggested command runs, every
 row label pins, every ``+N more`` command shows N more rows.
 
-Three corpora under throwaway HOMEs, so the root prints as ``~``: the
+Four corpora under throwaway HOMEs, so the root prints as ``~``: the
 README's fixture (``scripts/resync_examples.build``), ``corpora.wide``, whose
-default tables are cut, and ``corpora.realistic``, a real week's shape, on
-which the default screens are held to the same budget."""
+default tables are cut, ``corpora.realistic``, a real week's shape, and
+``corpora.huge``, 10-digit figures under long project names, on which the
+default screens are held to the same budget."""
 import importlib.util
 import re
 import shlex
@@ -49,7 +50,7 @@ def homes(tmp_path_factory):
     fixture = tmp_path_factory.mktemp("fixture").resolve()
     _load_resync().build(fixture)
     homes = {"fixture": str(fixture)}
-    for name in ("wide", "realistic"):
+    for name in ("wide", "realistic", "huge"):
         home = tmp_path_factory.mktemp(name).resolve()
         getattr(corpora, name)(home)
         homes[name] = str(home)
@@ -140,10 +141,10 @@ def matrix():
     return every
 
 
-SCREENS = [(corpus, args) for corpus in ("fixture", "wide", "realistic", LONG) for args in matrix()]
+SCREENS = [(corpus, args) for corpus in ("fixture", "wide", "realistic", "huge", LONG) for args in matrix()]
 
 
-@pytest.mark.parametrize("corpus", ["fixture", "realistic"])
+@pytest.mark.parametrize("corpus", ["fixture", "realistic", "huge"])
 @pytest.mark.parametrize("view", grammar.VIEWS)
 def test_the_default_screen_stays_within_its_budget(homes, corpus, view):
     """On the fixture and on a corpus shaped like a real week: the gate
