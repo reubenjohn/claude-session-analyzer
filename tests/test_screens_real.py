@@ -34,20 +34,19 @@ def test_global_flags_alone_open_the_front_door(homes):
     assert code == 2 and not out and 0 < len(err.splitlines()) <= ERROR_LINES
 
 
-def test_a_session_prints_as_8_hex_and_pins_by_any_unique_prefix(homes):
+def test_a_session_prints_as_8_hex_and_pins_by_it_never_by_a_prefix(homes):
+    """One leniency rule (``grammar.match``): the printed label pins; a
+    prefix of it is refused, naming the nearest label, which runs."""
     home = homes["realistic"]
     labels = [l for l in dict(parsed_tables(ok(home, CONTEXT, grammar.BY, schema.SESSION_DIM)))[schema.SESSION_DIM]
               if re.match(r"^[0-9a-f]+$", l)]
     assert len(labels) > render.LIMIT and all(len(l) == 8 for l in labels), labels  # one identity style
-    unique = next(k for k in range(1, 9) if sum(l.startswith(labels[0][:k]) for l in labels) == 1)
-    pin = "%s=%s" % (schema.SESSION_DIM, labels[0][:unique])  # a unique prefix: the printed label back
-    assert "%s=%s" % (schema.SESSION_DIM, labels[0]) in ok(home, CONTEXT, pin).splitlines()[1]
-    shared = labels[0][:1]  # every session's, here
-    assert all(l.startswith(shared) for l in labels)  # vacuity guard: the prefix is ambiguous
-    code, out, err = sa(home, CONTEXT, "%s=%s" % (schema.SESSION_DIM, shared))
+    pin = "%s=%s" % (schema.SESSION_DIM, labels[0])
+    assert pin in ok(home, CONTEXT, pin).splitlines()[1]
+    code, out, err = sa(home, CONTEXT, pin[:-1])
     assert code == 2 and len(err.splitlines()) <= ERROR_LINES, err
-    for word in re.findall(r"e\.g\. (\S+)", err):  # the nearest valid input, verbatim
-        assert sa(home, CONTEXT, word)[0] == 0, err
+    near = re.search(r"nearest: (\S+)", err)
+    assert near and sa(home, CONTEXT, near.group(1).rstrip(";"))[0] == 0, err
 
 
 def test_by_change_says_what_it_cut_and_how_to_see_it(homes):

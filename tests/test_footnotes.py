@@ -74,7 +74,7 @@ def test_the_help_path_is_the_hint_chain():
     """The -h path pins what each hint pins, in order: the view's levers,
     then the facts."""
     view = cli.VIEWS["context"]
-    path = [line.split("  ")[1] for line in grammar.HELP.splitlines()
+    path = [line.split("  ")[1] for line in glossary.HELP.splitlines()
             if line.startswith("  %s context" % grammar.PROG)]
     pinned = []
     for step in path:

@@ -3,6 +3,7 @@ status 2 with nothing on stdout, and sits beside the accepted form of the
 same argument so the refusal is never vacuous."""
 import os
 import re
+import shlex
 import time
 
 import pytest
@@ -26,7 +27,7 @@ def test_spend_refuses_a_dimension_its_carrier_never_has(tmp_path, dim, args):
     code, out, err = fx.run_cli("spend", "--root", str(root), *args)
     assert code == 2 and not out and len(err.splitlines()) <= 2
     assert "spend's %s carry no %s" % (schema.PLURAL[schema.CALL], dim) in err
-    assert ", ".join(schema.KIND_DIMENSIONS[schema.CALL]) in err  # where the choices live
+    assert "%s's %s do: %s\n" % ("context", schema.PLURAL[schema.INCREMENT], grammar.run("context", *args)) in err
     _answers(*fx.run_cli("context", "--root", str(root), *args))  # vacuity guard
 
 
@@ -86,7 +87,7 @@ def test_unknown_value_of_a_closed_vocabulary_dimension_is_refused(tmp_path, dim
     root = fx.every_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=bogus" % dim)
     assert code == 2 and not out
-    assert "unknown %s 'bogus'" % dim in err and "declared: %s" % ", ".join(schema.VOCABULARY[dim]) in err
+    assert "unknown %s 'bogus'\nevery %s: %s\n" % (dim, dim, grammar.run("context", grammar.BY, dim)) in err
     near = value[:-1] + "#"  # one character off: no prefix of a declared value, nearest to this one
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=%s" % (dim, near))
     assert code == 2 and not out and len(err.splitlines()) == 2, err
@@ -98,14 +99,15 @@ def test_unknown_value_of_a_closed_vocabulary_dimension_is_refused(tmp_path, dim
 
 
 @pytest.mark.parametrize("bogus,message,good", [
-    (["%s=bash" % TOOL], "no change has %s=bash; nearest: %s=Bash\nevery %s: %s" % (
+    (["%s=Bassh" % TOOL], "no change has %s=Bassh; nearest: %s=Bash\nevery %s: %s" % (
         TOOL, TOOL, TOOL, grammar.run("context", grammar.BY, TOOL)), ["%s=Bash" % TOOL]),
     (["%s=proj-c" % schema.PROJECT_DIM], "no change has %s=proj-c; nearest: %s=proj-b" % (
         schema.PROJECT_DIM, schema.PROJECT_DIM), ["%s=proj-a" % schema.PROJECT_DIM]),
     # Narrowed pair by pair: project b has no agent window, project a has one.
     (["%s=proj-b" % schema.PROJECT_DIM, "%s=agent-fake1" % schema.SUBAGENT_DIM],
-     "no %s has %s=agent-fake1 with the filters before it; none present" % (
-         schema.PLURAL[schema.INCREMENT][:-1], schema.SUBAGENT_DIM),
+     "no %s with %s=proj-b has a %s\nevery %s with %s=agent-fake1: %s" % (
+         schema.PLURAL[schema.INCREMENT][:-1], schema.PROJECT_DIM, schema.SUBAGENT_DIM, schema.PROJECT_DIM,
+         schema.SUBAGENT_DIM, grammar.run("context", grammar.BY, schema.PROJECT_DIM, "subagent=agent-fake1")),
      ["%s=proj-a" % schema.PROJECT_DIM, "%s=agent-fake1" % schema.SUBAGENT_DIM]),
 ])
 def test_a_value_no_fact_carries_is_refused_naming_the_values_present(tmp_path, bogus, message, good):
@@ -119,46 +121,66 @@ def test_a_value_no_fact_carries_is_refused_naming_the_values_present(tmp_path, 
     _answers(*fx.run_cli("context", "--root", str(root), *good))  # vacuity guard
 
 
-def test_a_declared_value_no_fact_carries_is_a_measured_zero(tmp_path):
-    """The batched corpus books one ambiguous increment, a several:
-    the other declared reasons are present in no fact, which is a measured
-    zero over the population named, like ``--since 0d``, not a typo."""
+def test_a_declared_value_no_fact_carries_is_refused_naming_one_that_does(tmp_path):
+    """The batched corpus books one ambiguous increment, a several: the
+    other declared reasons are present in no fact, a filter that would
+    print a confident zero, so it is refused like any value no fact carries
+    (AGENTS: exit 2, naming the nearest), and the nearest runs."""
     root = fe.batched_corpus(tmp_path)
     facts = fx.load_facts(root)[1]
     absent = [r for r in schema.REASONS if not query.select(facts, [(schema.REASON_DIM, r)])]
     assert absent and len(absent) < len(schema.REASONS)  # vacuity guard: one is carried
     for reason in absent:
         code, out, err = fx.run_cli("context", "--root", str(root), "%s=%s" % (schema.REASON_DIM, reason))
-        assert code == 0, err
-        assert fx.headline(out) == "%s: 0 of the 1,150-token average call, over 2 calls in 1 window" % reason
-        assert "\nin view where %s=%s: 0 changes* in 0 of 1 window*" % (schema.REASON_DIM, reason) in out
-        assert not fx.also(out)  # no fact: no table to offer
-    assert fx.also(fx.run_cli("context", "--root", str(root))[1])  # vacuity guard
+        assert code == 2 and not out and "no change has %s=%s" % (schema.REASON_DIM, reason) in err, err
+        near = re.search(r"nearest: ([^;\s]+)", err).group(1)
+        _answers(*fx.run_cli("context", "--root", str(root), near))
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=bogus" % schema.REASON_DIM)
-    assert code == 2 and not out and "unknown %s" % schema.REASON_DIM in err  # a typo is still refused
+    assert code == 2 and not out and "unknown %s" % schema.REASON_DIM in err  # a typo: unknown
 
 
-def test_root_must_be_an_existing_directory(tmp_path):
-    """A mistyped root is a refusal, never a zero headline; an empty
-    population is only ever reached through a filter (``--since 0d``, below)."""
+def test_root_must_be_an_existing_directory_of_project_directories(tmp_path):
+    """A mistyped root is a refusal, never a zero headline: no directory, a
+    directory with no transcript, or one holding transcripts itself (a
+    project's own: its sessions would print as projects), each naming what
+    --root takes, the last with the nearest that runs: its parent, filtered
+    to it. An empty population is only reached through ``--since``."""
     root = fx.cli_corpus(tmp_path)
     for typo in (root.parent / "typo", root / "proj-a" / "sess-0001.jsonl"):
         code, out, err = fx.run_cli("context", "--root", str(typo))
-        assert code == 2 and not out and "no such directory: " in err and typo.name in err  # a long one, cut
+        assert code == 2 and not out and "no such directory: " in err and str(typo) in err  # whole
         assert len(err.splitlines()) == 2
-    _answers(*fx.run_cli("context", "--root", str(root)))  # vacuity guard
+    (tmp_path / "bare").mkdir()
+    code, out, err = fx.run_cli("context", "--root", str(tmp_path / "bare"))
+    assert code == 2 and not out and "no transcript (.jsonl)" in err and len(err.splitlines()) == 2, err
+    code, out, err = fx.run_cli("context", "--root", str(root / "proj-a"), "--since", "1d")
+    assert code == 2 and not out and len(err.splitlines()) == 2, err
+    near = shlex.split(err.splitlines()[1][len("e.g. " + glossary.PROG + " "):])
+    near += [] if "--root" in near else ["--root", str(root)]  # a long root: ``refusal.fit`` leaves it out
+    assert near == ["context", "%s=proj-a" % schema.PROJECT_DIM, "--since", "1d", "--root", str(root)], err
+    _answers(*fx.run_cli(*near))
 
 
-def test_since_selects_files_by_mtime_and_zero_days_selects_none(tmp_path):
+def test_since_selects_files_by_mtime_whole_days_or_all(tmp_path):
+    """``--since`` reads ``Nd`` (whole days, N >= 1) or ``all``, case aside;
+    a day count that keeps no file is an empty read, said so, never a
+    figure; ``0d`` is refused with its nearest, as a repeated flag is."""
     root = fx.cli_corpus(tmp_path)
-    code, out, err = fx.run_cli("context", "--root", str(root), "--since", "0d")
-    assert code == 0, err
-    assert "read: 0 files from the last 0d under " in fx.joined(out) and "\nin view: 0 windows, 0 changes" in out  # no -v offered: no *
-    code, out, err = fx.run_cli("context", "--root", str(root), "--since", "1d")
+    code, out, err = fx.run_cli("context", "--root", str(root), "--since", "1D")
     assert code == 0, err
     assert "read: 4 files from the last 1d under " in fx.joined(out) and "\nin view: 3 windows*, " in out
-    code, out, err = fx.run_cli("context", "--root", str(root), "--since=-1d")
-    assert code == 2 and not out and "number of days" in err
+    old = time.time() - 3 * corpus.DAY
+    for path in root.rglob("*.jsonl"):
+        os.utime(str(path), (old, old))
+    code, out, err = fx.run_cli("context", "--root", str(root), "--since", "1d")
+    assert code == 0, err
+    assert "read: 0 files from the last 1d under " in fx.joined(out) and "\nin view: 0 windows, 0 changes" in out
+    for bad, near in (("0d", "--since 1d"), ("1.5d", "--since 30d"), ("-1d", "--since 30d"), ("7", "--since 30d")):
+        code, out, err = fx.run_cli("context", "--root", str(root), "--since=" + bad)
+        assert code == 2 and not out and err.splitlines()[-1] == "e.g. %s context %s" % (glossary.PROG, near), err
+    code, out, err = fx.run_cli("context", "--root", str(root), "--since", "7d", "--since", "1d")
+    assert code == 2 and not out and "--since is given twice" in err
+    assert "read: 4 files of any age" in fx.joined(fx.run_cli("context", "--root", str(root), "--since", "ALL")[1])
 
 
 def test_since_excludes_a_parent_before_dedup_so_its_continuation_owns_the_replayed_prefix(tmp_path):

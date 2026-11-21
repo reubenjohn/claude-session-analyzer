@@ -1,4 +1,4 @@
-"""The command line's one grammar, ``HELP``'s usage line (UX_PRINCIPLES 1:
+"""The command line's one grammar, ``glossary.HELP``'s usage line (UX_PRINCIPLES 1:
 whatever the output names is valid input, verbatim). ``DIM=VALUE`` is a
 pin, printed as a filter: repeatable, every one holds. ``by DIM`` prints
 that one table whole; ``by DIM,DIM`` those tables one after another, in
@@ -6,9 +6,9 @@ the order given (``Args.by`` keeps the list, comma-joined; a repeated
 ``by`` adds to it, a table once); ``by change`` (context) and ``by call``
 (spend) list the facts, on their own, never in a list. ``by`` is
 the only keyword: any other bare word is refused with the nearest valid
-input. No arguments, or ``-h``, prints ``HELP`` and exits 0.
+input. No arguments, or ``-h``, prints ``glossary.HELP`` and exits 0.
 
-``parse`` reads the words, before any file is (``cli.resolve`` reads a
+``parse`` reads the words, before any file is (``refusal.resolve`` reads a
 pin's value against the facts after loading); ``Invocation`` prints any
 command back, pins as the tables print them, so a suggested next step
 pastes and runs. A refusal is a ``UsageError``: at most two
@@ -18,49 +18,21 @@ import difflib
 import shlex
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
-from . import __version__, glossary, schema
+from . import glossary, schema
 
 PROG = glossary.PROG
 VIEWS = ("spend", "context")  # cost first, then cost aside
 BY = "by"
 FACTS = {"context": "change", "spend": "call"}  # ``by`` this lists the facts
-DEFAULT_SINCE = 7.0
+DEFAULT_SINCE = 7
 ALL = "all"
 WIDTH = 100  # every line's budget, an error's too
 # Flags this grammar retired, and what replaced each: a mistake teaches.
 RETIRED = {"--where": "write DIM=VALUE alone, no flag: tool=Bash",
            "--by": "write by DIM (by tool), or by change / by call for the facts",
            "--limit": "by DIM prints every row of its table",
-           "explain": "add -v to any command: it explains that screen"}
-
-HELP = """\
-usage: %(p)s spend|context [by DIM,...] [DIM=VALUE ...] [-v] [--since Nd|all]   v%(v)s
-
-Reads your Claude Code transcripts (default: ~/.claude/projects, the last 7 days;
-change with --root, --since) and shows what to cut:
-  spend    to spend less: each call's input, weighted by price
-  context  cost aside, so the model stays sharp: how full an average call's context is,
-           and what filled it
-
-Follow each screen's next command down to what to cut; its checks (✓) say what was verified.
-  %(p)s context                             the answer and its tables
-  %(p)s context by tool                     one table, all its rows
-  %(p)s context by peak,project             several tables, one after another
-  %(p)s context tool=Bash command=Bash:cat  filter to rows you saw (DIM=VALUE); each narrows
-  %(p)s context tool=Bash by change         each change to a window's context, at file:line
-  %(p)s spend by subagent                   what each subagent cost
-
-Add -v to any command: how its figures are computed and checked, and what its terms mean.
-
-DIM: %(w)s;
-     context only: %(i)s
-by change (context), by call (spend): not a table but each change or call, with its file:line
-
---since Nd|all   files modified in the last N days, or all of them (default 7d)
---root DIR       the transcripts' directory (default ~/.claude/projects)
---color auto|always|never""" % {"p": PROG, "v": __version__, "w": ", ".join(schema.WINDOW_DIMENSIONS), "i": ", ".join(
-    d for d in schema.KIND_DIMENSIONS[schema.INCREMENT] if d not in schema.WINDOW_DIMENSIONS)}
-
+           "explain": "add -v to any command: it explains that screen",
+           "--verbose": "-v is the one verbose flag"}
 
 class UsageError(Exception):
     """A refusal: its message, then at most one line of where to go."""
@@ -75,30 +47,52 @@ class Args(NamedTuple):
     by: Optional[str] = None     # a dimension, or ``FACTS[view]``
     pins: Tuple[Tuple[str, str], ...] = ()  # as typed
     verbose: bool = False
-    since: Optional[float] = DEFAULT_SINCE  # None: every file
-    since_text: Optional[str] = None  # as typed; None when the default
+    since: Optional[float] = DEFAULT_SINCE  # whole days; None: every file
+    since_text: Optional[str] = None  # as printed back (``_days``); None when the default
     root: Optional[str] = None
     color: str = "auto"
     bare: Tuple[str, ...] = ()   # neither ``by`` nor a pin: refused once the data is read
+    after: Tuple[Tuple[int, str], ...] = ()  # a bare word right after pin ``i``: its value's rest, unquoted?
 
 
-def _days(text: str) -> Optional[float]:
-    if text == ALL:
-        return None
-    if not text.endswith("d") or not text[:-1].replace(".", "", 1).isdigit():
-        raise UsageError("--since takes a number of days like 7d, or %s, not %r" % (ALL, text),
+def match(text: str, forms: Sequence[str]) -> Optional[str]:
+    """The one leniency rule, for every value typed (a filter's, a flag's):
+    the printed form, with or without a trailing ``*`` (a term's footnote
+    marker, pasted with it), or the ONE printed form equal to it case
+    aside; None for anything else (a prefix, a case two forms share), which
+    the caller refuses naming the nearest."""
+    text = text.rstrip(glossary.MARKER) or text
+    if text in forms:
+        return text
+    folded = [f for f in forms if f.casefold() == text.casefold()]
+    return folded[0] if len(folded) == 1 else None
+
+
+def _days(text: str) -> Tuple[Optional[int], str]:
+    """``--since``'s whole days, and its value as printed back (``match``:
+    ``7D`` is ``7d``, ``ALL`` is ``all``)."""
+    if match(text, [ALL]) == ALL:
+        return None, ALL
+    days = text.lower()  # an Nd's one printed form: case aside, as ``match`` reads it
+    if not (days.endswith("d") and days[:-1].isdigit()):
+        raise UsageError("--since takes whole days like 7d, or %s, not %r" % (ALL, text),
                          "e.g. %s context --since 30d" % PROG)
-    return float(text[:-1])
+    if not int(days[:-1]):
+        raise UsageError("--since 0d keeps no file; nearest: --since 1d", "e.g. %s context --since 1d" % PROG)
+    return int(days[:-1]), "%dd" % int(days[:-1])
 
 
-def _dimension(dim: str, view: str) -> str:
-    """A dimension the view's facts carry, else the nearest that is."""
+def _dimension(dim: str, view: str, typed: Sequence[str] = ()) -> str:
+    """A dimension the view's facts carry, else the nearest that is: the
+    other view, ``typed`` run there, when its facts carry it."""
     carried = schema.KIND_DIMENSIONS[carrier(view)]
     if dim in carried:
         return dim
     if dim in schema.DIMENSIONS:
-        raise UsageError("%s's %s carry no %s" % (view, schema.PLURAL[carrier(view)], dim),
-                         "its dimensions: " + ", ".join(carried))
+        other = next(v for v in VIEWS if v != view)
+        mine = "its dimensions: " + ", ".join(carried)
+        raise UsageError("%s's %s carry no %s" % (view, schema.PLURAL[carrier(view)], dim), "%s's %s do: %s; %s" % (
+            other, schema.PLURAL[carrier(other)], run(other, *typed), mine) if typed else mine)
     near = difflib.get_close_matches(dim, carried, 1, 0.6)
     raise UsageError("unknown dimension %r%s" % (dim, "; did you mean %s?" % near[0] if near else ""),
                      "dimensions: " + ", ".join(carried))
@@ -144,28 +138,37 @@ def parse(argv: Sequence[str]) -> Args:
                                                        "the commands are spend and context"),
                          "start here: " + _start(near[0] if near else "context", words))
     found: Dict[str, object] = {"view": view}
-    pins, bare = [], []
+    last: Optional[Tuple[str, str]] = None
+    just_listed = False  # the word before was ``by``'s list: a dimension after it was meant for it
+    pins, bare, given, after = [], [], [], []
     while words:
         word = words.pop(0)
+        follows = len(pins) - 1 if pins and pins[-1] is last else None
+        last, listing, just_listed = None, just_listed, False
         flag, eq, inline = word.partition("=")
-        if word in ("-v", "--verbose"):
+        if word == "-v":
             found["verbose"] = True
         elif flag in ("--since", "--root", "--color") and word.startswith("--"):
             if not eq and not words:
-                raise UsageError("%s needs a value" % flag, "see %s -h" % PROG)
+                raise UsageError("%s needs a value" % flag, "e.g. %s context %s" % (PROG, EXAMPLES[flag]))
             text = inline if eq else words.pop(0)
+            if flag in given:
+                raise UsageError("%s is given twice; keep one" % flag, "e.g. %s" % run(view, flag, text))
+            given.append(flag)
             if flag == "--since":
-                found["since"], found["since_text"] = _days(text), text
+                found["since"], found["since_text"] = _days(text)
             elif flag == "--root":
                 found["root"] = text
-            elif text not in ("auto", "always", "never"):
-                raise UsageError("--color takes auto, always or never, not %r" % text)
+            elif match(text, COLORS) is None:
+                raise UsageError("--color takes %s, not %r" % (" or ".join([", ".join(COLORS[:-1]), COLORS[-1]]), text),
+                                 "e.g. %s" % run(view, "--color", "never"))
             else:
-                found["color"] = text
+                found["color"] = match(text, COLORS)
         elif flag in RETIRED and word.startswith("-"):
             raise UsageError("%s is retired: %s" % (flag, RETIRED[flag]), "see %s -h" % PROG)
         elif word.startswith("-"):
-            near = difflib.get_close_matches(flag, list(RETIRED) + list(GLOBAL), 1, 0.6)
+            flags = ["-v"] + list(RETIRED) + list(GLOBAL)
+            near = [f for f in flags if f.casefold() == flag.casefold()] or difflib.get_close_matches(flag, flags, 1, 0.6)
             if near and near[0] in RETIRED:  # the retired flag it was meant as teaches the fix
                 raise UsageError("unknown flag %s; %s, its nearest, is retired" % (word, near[0]), RETIRED[near[0]])
             raise UsageError("unknown flag %s%s" % (word, "; did you mean %s?" % near[0] if near else ""),
@@ -174,8 +177,16 @@ def parse(argv: Sequence[str]) -> Args:
             if not words or not words[0].strip(","):
                 raise UsageError("by needs a table: by DIM, or by %s" % FACTS[view],
                                  "dimensions: " + ", ".join(schema.KIND_DIMENSIONS[carrier(view)]))
+            if words[0].startswith("-"):  # ``by -v tool``: a flag where its DIM goes
+                meant = words[1:2] if words[1:2] and words[1] in schema.DIMENSIONS else []
+                raise UsageError("by takes a DIM, not the flag %s" % words[0], "e.g. " + run(
+                    view, BY, *meant, words[0]) if meant else "dimensions: " + ", ".join(
+                        schema.KIND_DIMENSIONS[carrier(view)]))
             listed = [w for w in str(found.get("by", "")).split(",") + words.pop(0).split(",") if w]
+            just_listed = True
             for what in listed:
+                if "=" in what:  # ``by tool=Bash``: a filter where a DIM goes
+                    raise UsageError("by takes a DIM; %s is a filter" % what, "e.g. " + run(view, what))
                 if what in FACTS.values() or what in ("fact", "facts", "changes", "calls"):
                     if what != FACTS[view]:
                         raise UsageError("%s lists its %s: by %s" % (view, schema.PLURAL[carrier(view)],
@@ -183,10 +194,18 @@ def parse(argv: Sequence[str]) -> Args:
                     if len(listed) > 1:
                         raise UsageError("by %s lists the %s on its own, never with a table" % (
                             what, schema.PLURAL[carrier(view)]), "e.g. " + run(view, BY, what))
-            dims = [w if w == FACTS[view] else _dimension(w, view) for w in listed]
+            dims = [w if w == FACTS[view] else _dimension(w, view, (BY, w)) for w in listed]
             found["by"] = ",".join(d for i, d in enumerate(dims) if d not in dims[:i])  # a table once
+        elif eq and not flag:  # ``=Bash``: the row it names, once the data is read
+            bare.append(inline)
         elif eq:
-            pins.append((_dimension(flag, view), inline))
+            last = (_dimension(flag, view, (word,)), inline)
+            pins.append(last)
+        elif word in schema.DIMENSIONS and listing:  # ``by peak, project``: one list, one word
+            meant = "%s,%s" % (found["by"], word)
+            raise UsageError("a by list is one word: by %s" % meant, "e.g. " + run(view, BY, meant))
+        elif word in VIEWS:
+            raise UsageError("%s is a command too: one command at a time" % word, "e.g. " + run(word))
         elif word in schema.DIMENSIONS:
             raise UsageError("%r is a dimension: by %s prints its table; %s=VALUE filters to a row" % (
                 word, word, word), "e.g. %s %s by %s" % (PROG, view, word))
@@ -194,10 +213,13 @@ def parse(argv: Sequence[str]) -> Args:
             raise UsageError("%r alone is no command: by %s lists them" % (word, FACTS[view]))
         else:
             bare.append(word)
-    return Args(bare=tuple(bare), pins=tuple(pins), **found)
+            after += [(follows, word)] if follows is not None else []
+    return Args(bare=tuple(bare), pins=tuple(pins), after=tuple(after), **found)
 
 
 GLOBAL = ("--since", "--root", "--color")  # the flags that take a value
+EXAMPLES = {"--since": "--since 30d", "--root": "--root ~/.claude/projects", "--color": "--color never"}
+COLORS = ("auto", "always", "never")
 
 
 def _global_flags(words: Sequence[str]) -> int:
@@ -205,7 +227,7 @@ def _global_flags(words: Sequence[str]) -> int:
     i = 0
     while i < len(words):
         flag, eq, _ = words[i].partition("=")
-        if words[i] in ("-v", "--verbose"):
+        if words[i] == "-v":
             i += 1
         elif flag in GLOBAL:
             i += 1 if eq else 2

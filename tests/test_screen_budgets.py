@@ -134,7 +134,7 @@ def matrix():
         carried = schema.KIND_DIMENSIONS[grammar.carrier(view)]
         every += [(view, grammar.BY, dim) for dim in carried]
         every += [(view, grammar.BY, grammar.FACTS[view]), (view, grammar.BY, grammar.FACTS[view], "-v")]
-    every += [(CONTEXT, "%s=%s" % (schema.PEAK_DIM, schema.BANDS[-1])),
+    every += [(CONTEXT, "%s=%s" % (schema.STARTED_BY_DIM, schema.SESSION_START)),  # a window pin every corpus holds
               (CONTEXT, "%s=Bash" % schema.TOOL_DIM), (CONTEXT, "%s=Bash" % schema.TOOL_DIM, "-v"),
               (CONTEXT, "%s=%s" % (schema.TOOL_DIM, schema.residual_label(schema.TOOL_DIM))),
               (SPEND, "%s=%s" % (schema.SUBAGENT_DIM, schema.residual_label(schema.SUBAGENT_DIM)))]

@@ -151,7 +151,7 @@ def test_top_level_help_teaches_the_views_the_workflow_and_the_flags():
     arguments prints it too."""
     code, out, err = fx.run_cli("-h")
     assert code == 0, err
-    assert out.rstrip("\n") == grammar.HELP and fx.run_cli()[1] == out
+    assert out.rstrip("\n") == glossary.HELP and fx.run_cli()[1] == out
     views = [re.search(r"^  (%s)  +\S.+$" % v, out, re.M) for v in grammar.VIEWS]
     assert all(views) and len(views) == len(cli.VIEWS) == 2  # vacuity guard: both said
     assert [q.group(1) for q in sorted(views, key=lambda q: q.start())] == ["spend", "context"]

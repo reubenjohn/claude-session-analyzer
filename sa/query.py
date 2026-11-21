@@ -26,7 +26,7 @@ def _holds(f: Fact, dim: str, value: Optional[str]) -> bool:
 
 class NoMatch(schema.SchemaError):
     """A pin no fact carries given the filters before it: its dimension, its
-    value and the values present (``cli.no_match`` words it)."""
+    value and the values present (``refusal.combined`` words it)."""
 
     def __init__(self, dim: str, value: Optional[str], present: List[str]):
         super().__init__("no fact carries %s=%s given the filters before it" % (dim, value))
@@ -36,17 +36,16 @@ class NoMatch(schema.SchemaError):
 def narrow(facts: List[Fact], where: Where, metric: str) -> List[Fact]:
     """Select pair by pair, refusing any pair that would print a confident
     zero: an undeclared dimension or value, a dimension the metric's carrier
-    never has, or an open-vocabulary value no fact still carries
+    never has, or a value no fact still carries, declared or not
     (``NoMatch``, with the values present by descending |mass|: the
-    data's own vocabulary, given the pairs before it). A declared value no fact
-    carries is a measured zero, not a typo, and is answered."""
+    data's own vocabulary, given the pairs before it)."""
     carrier = schema.metric(metric).carrier
     for dim, value in where:
         schema.check_dimension(dim, carrier)
         if value is not None:
             schema.check_value(dim, value)
         kept = select(facts, [(dim, value)])
-        if (dim not in schema.VOCABULARY or value is None) and not any(f.kind == carrier for f in kept):
+        if not any(f.kind == carrier for f in kept):
             raise NoMatch(dim, value, values(facts, dim, metric))
         facts = kept
     return facts
@@ -258,11 +257,7 @@ class Selection(NamedTuple):
     reconciliation: Optional[Reconciliation]  # over ``window_facts`` (a drill never changes it), or None
     inherited: Tuple[Fact, ...] = ()  # inherited increments whose parent window is kept: counted there
     calls: Optional[int] = None     # a per-call metric's population: the calls of ``window_facts``
-
-    @property
-    def where(self) -> List[Tuple[str, str]]:
-        """Every pair, in the order they were applied."""
-        return self.window_where + self.drill
+    where: Tuple[Tuple[str, str], ...] = ()  # every pair, in the order typed
 
     @property
     def n_windows(self) -> int:
@@ -287,7 +282,11 @@ def selection(facts: List[Fact], where: Where, metric: str, reconciles: bool) ->
     parent is out of scope; either way its own window's reconciliation
     includes it. Under a per-call metric it stays: the fork's calls held it.
     A per-call metric is over the calls of the whole windows kept, a drill
-    included (D-PER-CALL)."""
+    included (D-PER-CALL). The pairs are first checked in the order typed:
+    a refusal's "the filters before it" are the ones typed before it, and
+    the pairs all holding, the same facts are kept in either order."""
+    where = list(where)
+    narrow(facts, where, metric)
     window_where, drill = split(where)
     window_facts = narrow(facts, window_where, metric)
     calls = (sum(f.kind == schema.CALL for f in window_facts)
@@ -296,4 +295,4 @@ def selection(facts: List[Fact], where: Where, metric: str, reconciles: bool) ->
     dropped = set(map(id, once))
     kept = narrow([f for f in window_facts if id(f) not in dropped], drill, metric)
     return Selection(window_where, drill, window_facts, kept, total(kept, metric, calls),
-                     reconcile(window_facts) if reconciles else None, tuple(once), calls)
+                     reconcile(window_facts) if reconciles else None, tuple(once), calls, tuple(where))

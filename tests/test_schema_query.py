@@ -5,7 +5,7 @@ import re
 import pytest
 
 import fixtures as fx
-from sa import cli, query, reconciliation, schema
+from sa import query, reconciliation, refusal, schema
 from sa.schema import Locator
 
 
@@ -133,14 +133,15 @@ def test_a_zero_base_leaves_rows_regular_with_no_share(facts):
     assert (row.kind, row.mass, table.base, table.share(row.mass)) == (query.REGULAR, 0, 0, None)
 
 
-def test_narrow_refuses_an_undeclared_value_and_an_open_one_no_fact_carries(facts):
+def test_narrow_refuses_an_undeclared_value_and_any_no_fact_carries(facts):
     for dim, vocabulary in schema.VOCABULARY.items():
         with pytest.raises(schema.SchemaError, match="unknown %s" % dim):
             query.narrow(facts, [(dim, "bogus")], fx.DELTA)
         assert query.narrow(facts, [(dim, vocabulary[0])], fx.DELTA)  # vacuity guard
         without = [f for f in facts if f.dims.get(dim) != vocabulary[0]]
         assert len(without) < len(facts)  # vacuity guard: the value was carried
-        assert query.narrow(without, [(dim, vocabulary[0])], fx.DELTA) == []  # declared: a zero, answered
+        with pytest.raises(query.NoMatch):  # declared, carried by no fact: a confident zero, refused
+            query.narrow(without, [(dim, vocabulary[0])], fx.DELTA)
     with pytest.raises(schema.SchemaError) as refused:
         query.narrow(facts, [(schema.TOOL_DIM, "bogus")], fx.DELTA)
     assert refused.value.present == ["Bash"]  # the one tool an exact increment carries
@@ -156,7 +157,7 @@ def test_a_refusal_carries_every_value_present_by_mass_for_the_cli_to_word():
         query.narrow(many, [(schema.TOOL_DIM, "bogus")], fx.DELTA)
     assert refused.value.dim == schema.TOOL_DIM and refused.value.value == "bogus"
     assert refused.value.present == ["t%02d" % i for i in range(12)]  # every one, largest first
-    message = cli.no_match("context", schema.TOOL_DIM, "t00x", refused.value.present, "x", given=True)
+    message = refusal.no_match("context", schema.TOOL_DIM, "t00x", refused.value.present, "x", given=True)
     assert "nearest: %s=t00" % schema.TOOL_DIM in str(message) and "filters before it" in str(message)
 
 

@@ -31,7 +31,7 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
     compactions read (unpriced) and the forks in view that inherited
     nothing, a line per reason (``query.orphan_forks``)."""
     carrier, _window = schema.metric(view.metric).carrier, schema.WINDOW_DIM
-    since = ("of any age" if loaded.since_days is None else "modified in the last %gd%s"
+    since = ("of any age" if loaded.since_days is None else "modified in the last %dd%s"
              % (loaded.since_days, " (default)" if since_default else ""))
     marks = windows.compactions(loaded)
     compacted = [style.tag(line, "", values=((0, len(line)),)) for line in [  # no term's first *: the in-view line's

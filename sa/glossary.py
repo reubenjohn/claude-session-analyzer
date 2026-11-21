@@ -11,7 +11,7 @@ one sentence, read first; ``surprise`` holds the edge cases, read after.
 """
 from typing import Dict, NamedTuple
 
-from . import schema
+from . import __version__, schema
 
 GROWTH = "growth after start"  # the headline's line for what the windows added after their first call: plain, no entry
 AVERAGE = "average_context_per_call"  # the headline's level: what a call held, averaged
@@ -102,3 +102,33 @@ def marked(term: str) -> str:
     """The term as printed, with the marker when the glossary marks it."""
     entry = GLOSSARY.get(term)
     return printed(term) + MARKER if entry and entry.marked else printed(term)
+
+
+# The front door: no arguments, or -h (``grammar.parse``); 25 lines (UX_PRINCIPLES' budget).
+HELP = """\
+usage: %(p)s spend|context [by DIM,...] [DIM=VALUE ...] [-v] [--since Nd|all]   v%(v)s
+
+Reads your Claude Code transcripts (default: ~/.claude/projects, the last 7 days;
+change with --root, --since) and shows what to cut:
+  spend    to spend less: each call's input, weighted by price
+  context  cost aside, so the model stays sharp: how full an average call's context is,
+           and what filled it
+
+Follow each screen's next command down to what to cut; its checks (✓) say what was verified.
+  %(p)s context                             the answer and its tables
+  %(p)s context by tool                     one table, all its rows
+  %(p)s context by peak,project             several tables, one after another
+  %(p)s context tool=Bash command=Bash:cat  filter to rows you saw (DIM=VALUE); each narrows
+  %(p)s context tool=Bash by change         each change to a window's context, at file:line
+  %(p)s spend by subagent                   what each subagent cost
+
+Add -v to any command: how its figures are computed and checked, and what its terms mean.
+
+DIM: %(w)s;
+     context only: %(i)s
+by change (context), by call (spend): not a table but each change or call, with its file:line
+
+--since Nd|all   files modified in the last N days, or all of them (default 7d)
+--root DIR       the transcripts' directory (default ~/.claude/projects)
+--color auto|always|never""" % {"p": PROG, "v": __version__, "w": ", ".join(schema.WINDOW_DIMENSIONS), "i": ", ".join(
+    d for d in schema.KIND_DIMENSIONS[schema.INCREMENT] if d not in schema.WINDOW_DIMENSIONS)}

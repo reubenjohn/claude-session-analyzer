@@ -2,8 +2,12 @@
 inherited nothing, by reason (D-MISSING-PARENT): its parent session was
 never read, or was read without the call it branched from. Either way its
 copy counts as its own, and the scope says which."""
+import os
+import time
+from pathlib import Path
+
 import fixtures as fx
-from sa import checks, glossary, grammar, query, render, schema, scope
+from sa import checks, corpus, glossary, grammar, query, render, schema, scope
 
 
 def _fork(tmp_path, parent):
@@ -58,8 +62,11 @@ def test_nothing_in_view_says_so_with_no_check_and_the_wider_read_that_runs(tmp_
     a ✓ over nothing; the next step widens ``--since`` and runs; with every
     file already read there is no wider read to offer."""
     root = str(fx.cli_corpus(tmp_path))
+    old = time.time() - 3 * corpus.DAY  # every file older than the day read
+    for path in Path(root).rglob("*.jsonl"):
+        os.utime(str(path), (old, old))
     for args in (("context",), ("spend",), ("context", "by", schema.TOOL_DIM), ("spend", "-v")):
-        code, out, err = fx.run_cli(*args, "--root", root, "--since", "0d")
+        code, out, err = fx.run_cli(*args, "--root", root, "--since", "1d")
         assert code == 0 and render.NOTHING in out and checks.OK not in out, out
         step = next(l for l in fx.joined(out).splitlines() if l.startswith(render.NEXT))[len(render.NEXT):].split()
         assert step[step.index("--since") + 1] == grammar.ALL, out
