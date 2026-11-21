@@ -310,6 +310,14 @@ figure, glosses plain. `cause=starting_context` says its lever. A
 subagent's window row names its subagent. `~` only at a word's start.
 The trigger-heavy default `context` fits 46 lines; no budget raised.
 
+**Round 5 (same review, 2026-11-21; display only, no figure moved;
+implementer, owner to review).** The headline adds up as printed: a
+shrink prints as a third, signed row in no share (amends
+D-HEADLINE-TWO-LINES), growth the fold as printed; the shrink trigger
+sits beside it and leaves the checks (amends D-SHRINK-CHECKS' place,
+as D-AMBIGUOUS-SAID-ONCE; a drill keeps it there). The cause table
+closes on the headline's name, `= average context per call`.
+
 ## Filed, not built (re-checked 2026-11-16)
 
 - Project names print encoded (`~-work-proj3`), not as paths.

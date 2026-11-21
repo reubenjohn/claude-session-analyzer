@@ -14,7 +14,8 @@ from .tables import at, count, num, pct
 Names = Optional[Dict[str, str]]  # a subagent id -> its printed label (``cli.subagent_names``)
 
 
-def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None) -> List[str]:
+def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
+             trigger: Optional[Tuple[str, str, str]] = None) -> List[str]:
     """The total and the windows it is over, then one aligned block over it
     (D-HEADLINE-TWO-LINES), each line what, tokens, share, where from: the
     starting context as the sum of what started each window, then the
@@ -25,7 +26,9 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
     screen. Shares are of the total before shrink (per call, the average
     before shrink): the signed rows stay out of them, as out of every table's.
     A pinned window that inherited shows each copy's breakdown in its
-    parent (``copied``)."""
+    parent (``copied``). Under them the shrink (``shrunk``), signed, in no
+    share, so the lines add up to the total as printed; beside it, its
+    ``trigger`` (``checks.shrinking``), which the checks then leave out."""
     spec = schema.metric(view.metric)
     per_call = spec.aggregation == schema.PER_CALL
     read = sum(f.kind == schema.CALL for f in forest)
@@ -42,9 +45,12 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
         rows.append((glossary.printed(schema.STARTING_CONTEXT), mass, mass / added,
                      _sum(view, starting, sel.calls)))
         extra = copied(sel, forest)
-        if added - mass:
-            rows.append((glossary.GROWTH, added - mass, (added - mass) / added, levers.LARGEST + "%s %s" % (
+        if added - mass:  # as printed: the block's figures add up to the total's
+            grown = tables.rest(sel.total, [mass, shrunk(view, sel)])
+            rows.append((glossary.GROWTH, grown, (added - mass) / added, levers.LARGEST + "%s %s" % (
                 _name(top, dims, names), num(top.mass)) + path if top else ""))
+        if shrunk(view, sel):
+            rows.append((schema.SHRINK, sel.total - added, SIGNED, "! %s, %s: %s" % trigger if trigger else ""))
     elif top is not None and added:
         rows.append(("largest " + dims[0], top.mass, None, _name(top, dims, names) + path))
     heads = [part for text in line.split("\n") for part in textwrap.wrap(
@@ -52,6 +58,21 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
     labels = drill_labels(sel, names) if per_call and sel.drill else []
     return [style.tag(part, style.HEADLINE, values=style.value_spans(part, [("", l) for l in labels]) * (i == 0))
             for i, part in enumerate(heads)] + _block(rows, extra)
+
+
+SIGNED = "-"  # a signed row's share: in none
+
+
+def shrunk(view, sel: Selection) -> float:
+    """The shrink the headline's block prints under starting context and
+    growth (they then add up to the total as printed): the per-call shrink
+    of a view that splits a starting context, where it prints nonzero."""
+    spec = schema.metric(view.metric)
+    carried = [f for f in sel.facts if f.kind == spec.carrier]
+    if not view.starts or not any(f.dims.get(schema.CAUSE_DIM) in STARTING for f in carried):
+        return 0
+    shrink = query.total([f for f in carried if f.dims.get(schema.CAUSE_DIM) == schema.SHRINK], view.metric, sel.calls)
+    return shrink if num(shrink) != "0" and sel.total - shrink else 0
 
 
 def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Optional[int] = None) -> str:
@@ -117,10 +138,13 @@ def _block(rows: List[Tuple[str, float, Optional[float], str]], extra: List[str]
     figures = max(len(num(mass)) for _, mass, _, _ in rows)
     lines = []
     for i, (what, mass, share, source) in enumerate(rows):
-        text = "  %-*s  %*s" % (width, what, figures, num(mass)) + ("  %5s" % pct(share) if share is not None else "")
-        free = not source.startswith(SUM)
+        text = "  %-*s  %*s" % (width, what, figures, num(mass)) + ("  %5s" % (
+            share if share == SIGNED else pct(share)) if share is not None else "")
+        free = not source.startswith((SUM, "!"))
+        lead, run, command = source.partition(glossary.PROG)
         if source and len(text) + 2 + len(source) > tables.WIDTH:  # a long source: its own line, under
-            lines += [text, style.tag("    " + source, "", values=((4, 4 + len(source)),) if free else ())]
+            lines += [text] + ([style.tag(part, "") for part in tables.command_lines("    " + lead, run + command)]
+                               if run else [style.tag("    " + source, "", values=((4, 4 + len(source)),) if free else ())])
         else:
             start = len(text) + 2
             text += "  " + source if source else ""

@@ -1,6 +1,8 @@
 """The headline block: which levers it walks, what it refuses to name, and whose base each share names."""
 import re
 
+import pytest
+
 import fixtures as fx
 from sa import cli, glossary, grammar, headline, heads, notes, query, schema, tables
 from sa.schema import CALL
@@ -40,11 +42,11 @@ def test_headline_walks_the_view_levers_whatever_by_shows(tmp_path):
     for by in (CAUSE, schema.SESSION_DIM, schema.WINDOW_DIM):
         code, out, err = fx.run_cli("context", "--root", str(root), "by", by)
         assert code == 0, err
-        assert fx.headline(out).endswith(lead), by
+        assert lead in fx.headline(out), by
         assert _largest_shown(out) > 214, by  # vacuity guard: the shown table's top row is larger
     code, out, err = fx.run_cli("context", "--root", str(root), "by", "change")
     assert code == 0, err
-    assert fx.headline(out).endswith(lead)
+    assert lead in fx.headline(out)
     for by in ([], ["by", schema.SESSION_DIM], ["by", grammar.FACTS["spend"]]):
         code, out, err = fx.run_cli("spend", "--root", str(root), *by)
         assert code == 0, err
@@ -230,3 +232,5 @@ def test_no_share_is_printed_of_a_growth_that_prints_zero(tmp_path):
     assert code == 0, err
     assert re.search(r"^%s: 0 of the " % schema.SEVERAL, out, re.M), out  # vacuity guard: it prints 0
     assert headline.OF_GROWTH % "" not in out, out
+
+

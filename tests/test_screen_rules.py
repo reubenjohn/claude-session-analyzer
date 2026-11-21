@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 import fixtures as fx
-from sa import glossary, grammar, headline, schema, tables
+from sa import cli, glossary, grammar, headline, schema, tables
 
 CONTEXT, SPEND = grammar.VIEWS[1], grammar.VIEWS[0]
 
@@ -80,3 +80,23 @@ def test_the_figure_the_cause_table_closes_on_is_named_as_the_headline_names_it(
     figure = re.match(r"^%s\*? ([\d,]+) " % re.escape(term), fx.headline(out))
     closing = [line for line in out.splitlines() if line.startswith("= %s " % term)]
     assert figure and len(closing) == 1 and closing[0].split()[len(term.split()) + 1] == figure.group(1), out
+
+
+@pytest.mark.parametrize("corpus", ["cli", "every"])
+def test_the_headline_lines_add_up_to_its_figure_as_printed(tmp_path, corpus):
+    """Starting context, growth and, where it prints, the shrink: their
+    figures as printed sum to the headline's own, the shrink signed and in
+    no share; its trigger, where it fires, beside it and not again."""
+    root = getattr(fx, corpus + "_corpus")(tmp_path)
+    code, out, err = fx.run_cli("context", "--root", str(root))
+    assert code == 0, err
+    lead = fx.total_line(cli.VIEWS["context"].metric)
+    head = next(l for l in out.splitlines() if l.startswith(lead))
+    total = int(head[len(lead):].split()[0].replace(",", ""))
+    labels = [glossary.marked(schema.STARTING_CONTEXT), glossary.GROWTH, glossary.marked(schema.SHRINK)]
+    rows = [next(l[2 + len(label):].split() for l in out.splitlines() if l.startswith("  %s " % label))
+            for label in labels]
+    figures = [int(r[0].replace(",", "")) for r in rows]
+    assert figures[2] < 0 and rows[2][1] == "-", out  # vacuity guard: a shrink prints, in no share
+    assert sum(figures) == total, out
+    assert out.count("cause=%s" % schema.SHRINK) <= 1, out

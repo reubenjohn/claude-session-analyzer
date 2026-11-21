@@ -1,5 +1,5 @@
 """What a screen says once (UX_PRINCIPLES 2: one idea, one place): the
-signed shrink row and the ``= average call`` close the first table whose
+signed shrink row and the ``= average context per call`` close the first table whose
 rows add up to the average, never a later one; a catch-all's parts are
 the cause table's rows, so with that table on screen the row is one line
 (its one part, or its pin beside it), and without it its parts go under
@@ -103,3 +103,16 @@ def test_by_a_list_prints_each_table_in_order_as_by_alone_does(tmp_path):
         code, said, err = fx.run_cli("context", "--root", root, grammar.BY, listed)
         assert code == 2 and not said and len(err.splitlines()) <= 2
         assert "%s %s" % (grammar.BY, grammar.FACTS["context"]) in err
+
+
+def test_a_shrink_trigger_prints_once_beside_the_headlines_shrink(homes):
+    """The shrink's ``!`` line: beside the headline's shrink row where the
+    headline prints one (an unpinned screen), else under the checks."""
+    fired = 0
+    for args, out in _screens(homes):
+        lines = [line for line in out.splitlines() if "%s=%s" % (schema.CAUSE_DIM, schema.SHRINK) in line
+                 and "! " in line]
+        headline = [line for line in lines if re.match(r"^  %s\*? +-[\d,]+ +- +! " % schema.SHRINK, line)]
+        assert len(lines) <= 1 and (not lines or headline or "=" in " ".join(args)), (args, out)
+        fired += bool(headline)
+    assert fired  # vacuity guard: a screen whose shrink fires

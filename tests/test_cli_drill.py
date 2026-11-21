@@ -180,7 +180,9 @@ def test_the_in_view_line_names_every_pin_and_counts_what_they_keep(tmp_path):
     assert fx.headline(out).endswith(", over %s in 2 windows" % filtered)
     assert ", over %s in 2 windows;" % filtered in fx.headline(unpinned)
     assert ", over 21 calls in " in fx.headline(fx.run_cli("context", "--root", str(root), drill)[1])  # all read
-    assert window not in fx.headline(out) and window not in fx.headline(unpinned)  # named once: in view
+    prose = [fx.headline(o).split("! ")[0] for o in (out, unpinned)]  # a trigger's command keeps the pins
+    assert all(window not in p for p in prose)  # named once: in view
+    assert fx.headline(unpinned) != prose[1] and window in fx.headline(unpinned)  # vacuity guard: the trigger
 
 
 def test_by_change_lists_leaves_with_their_dimensions_and_evidence(tmp_path):
