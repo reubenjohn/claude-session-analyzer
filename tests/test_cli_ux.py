@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import fixtures as fx
-from sa import checks, cli, corpus, glossary, grammar, headline, levers, notes, paths, render, schema, tables
+from sa import checks, cli, corpus, glossary, grammar, headline, levers, notes, paths, render, schema, scope, tables
 
 CONTEXT = cli.VIEWS["context"]
 
@@ -28,14 +28,14 @@ def test_the_first_line_names_the_files_the_default_window_and_the_root(tmp_path
     _age(old, 30)
     n = len(list(root.rglob("*.jsonl")))
     out = fx.joined(fx.run_cli("context", "--root", str(root))[1])  # a long root: its own line
-    rest = "; 1 with no call"  # the one read line: the file with no call is said, it is no window
-    assert out.splitlines()[0] == "read: %d files from the last %gd (default) under %s%s" % (
-        n - 1, grammar.DEFAULT_SINCE, root, rest)
+    rest = "; " + scope.CALLLESS % 1  # the one read line: the file with no call is said, it is no window
+    assert out.splitlines()[0] == "read: %d files %s in the last %gd (default) under %s%s" % (
+        n - 1, scope.CHANGED, grammar.DEFAULT_SINCE, root, rest)
     out = fx.joined(fx.run_cli("context", "--root", str(root), "--since", grammar.ALL)[1])
     assert out.splitlines()[0] == "read: %d files of any age under %s%s" % (n, root, rest)
     out = fx.joined(fx.run_cli("context", "--root", str(root), "--since", "%gd" % grammar.DEFAULT_SINCE)[1])
-    assert out.splitlines()[0] == "read: %d files from the last %gd under %s%s" % (
-        n - 1, grammar.DEFAULT_SINCE, root, rest)
+    assert out.splitlines()[0] == "read: %d files %s in the last %gd under %s%s" % (
+        n - 1, scope.CHANGED, grammar.DEFAULT_SINCE, root, rest)
     code, out, err = fx.run_cli("context", "--root", str(root), "--since", "every")
     assert code == 2 and not out and grammar.ALL in err  # the refusal names the escape hatch
 

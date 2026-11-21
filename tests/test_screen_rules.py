@@ -11,7 +11,7 @@ import pytest
 
 import fixtures as fx
 from test_screen_budgets import ok as screen
-from sa import cli, glossary, grammar, headline, heads, notes, render, schema, style, tables
+from sa import cli, glossary, grammar, headline, heads, notes, render, schema, scope, style, tables
 
 CONTEXT, SPEND = grammar.VIEWS[1], grammar.VIEWS[0]
 
@@ -183,9 +183,11 @@ def test_help_says_filters_all_must_match_and_since_reads_whole_files():
     """Raised in rounds 1, 3 and 5: AND, not OR, in plain words on the
     line that combines two filters; --since picks files, each read whole."""
     combined = [line for line in glossary.HELP.splitlines() if line.count("=") >= 3 and "%s " % glossary.PROG in line]
-    assert len(combined) == 1 and combined[0].endswith("each must match"), combined
+    assert len(combined) == 1 and combined[0].endswith("all must match"), combined
     since = next(line for line in glossary.HELP.splitlines() if line.startswith("--since"))
-    assert "whole" in since and "modified" in since
+    assert "whole" in since and scope.CHANGED in since
+    # the default sits with the day count, before the other choice: never read as all's
+    assert since.index("default") < since.index(grammar.ALL + ":")
 
 
 UNDERLINED = re.compile("\033\\[4m(.*?)\033\\[24m")

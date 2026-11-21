@@ -110,23 +110,23 @@ def marked(term: str) -> str:
 
 # Beside a ``<tool>:other`` row (``heads.OTHER``): what made it no first word or file type.
 OTHER_GLOSS = "a path, cd or rm alone, or an open quote"
-COMMAND_FORM = " (Bash:cat, Read:py: first word or file type)"  # where command first prints
+COMMAND_FORM = " (a first word or file type, as Bash:cat, Read:py)"  # where command first prints
 # The front door: no arguments, or -h (``grammar.parse``); 25 lines (UX_PRINCIPLES' budget).
 HELP = """\
 usage: %(p)s spend|context [by DIM,...] [DIM=VALUE ...] [-v] [--since Nd|all]   v%(v)s
 
-Reads your Claude Code transcripts (default: ~/.claude/projects, the last 7 days;
-change with --root, --since) and shows what to cut:
-  spend    to spend less: each call's input, weighted by price
-  context  cost aside, so the model stays sharp: how full an average call's context is,
+Reads your Claude Code transcripts (default: ~/.claude/projects, files changed in the last 7 days;
+change with --root, --since) and shows what to cut, per call (one request to the model):
+  spend    to spend less: its input tokens weighted by price (tokens, not money; output not counted)
+  context  so the model stays sharp, cost aside: how full an average call's context is,
            and what filled it
 
-Follow each screen's next command down to what to cut; its checks (✓) say what was verified.
+Start with the first command, then follow each screen's next one; a ✓ says what was verified.
   %(p)s context                             the answer and its tables
-  %(p)s context by tool                     one table, every row: no +N more
+  %(p)s context by tool                     the answer, then one table with every row
   %(p)s context by peak,project             several tables, one after another
-  %(p)s context tool=Bash command=Bash:cat  filters (DIM=VALUE) as printed; each must match
-  %(p)s context tool=Bash by change         each change to a window's context, at file:line
+  %(p)s context tool=Bash command=Bash:cat  filters (DIM=VALUE) as printed; all must match
+  %(p)s context tool=Bash by change         each change to the context, at file:line
   %(p)s spend by subagent                   what each subagent cost
 
 Add -v to any command: how its figures are computed and checked, and what its terms mean.
@@ -135,9 +135,9 @@ DIM: %(w)s;
      context only: %(i)s
 by change (context), by call (spend): not a table but each change or call, with its file:line
 
---since Nd|all   files modified in the last N days, read whole (old lines too), or all (default 7d)
---root DIR       the transcripts' directory (default ~/.claude/projects)
---color auto|always|never  (default auto: colour on a terminal)""" % {"p": PROG, "v": __version__, "w": ", ".join(d + " (main: the session itself)" * (d == schema.SUBAGENT_DIM)
+--since Nd|all             files changed in the last N days (default 7d), read whole; all: any age
+--root DIR                 the transcripts' directory (default ~/.claude/projects)
+--color auto|always|never  color only on a terminal (default auto)""" % {"p": PROG, "v": __version__, "w": ", ".join(d + " (main: the session itself)" * (d == schema.SUBAGENT_DIM)
                                                   for d in schema.WINDOW_DIMENSIONS), "i": ", ".join(
     d + COMMAND_FORM * (d == schema.COMMAND_DIM)
     for d in schema.KIND_DIMENSIONS[schema.INCREMENT] if d not in schema.WINDOW_DIMENSIONS)}

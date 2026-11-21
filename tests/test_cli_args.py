@@ -10,7 +10,7 @@ import pytest
 
 import fixtures as fx
 import fixtures_edge as fe
-from sa import cli, corpus, glossary, grammar, query, schema
+from sa import cli, corpus, glossary, grammar, query, schema, scope
 
 CONTEXT = cli.VIEWS["context"]
 CAUSE, TOOL = schema.CAUSE_DIM, schema.TOOL_DIM
@@ -141,13 +141,13 @@ def test_since_selects_files_by_mtime_whole_days_or_all(tmp_path):
     root = fx.cli_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "--since", "1D")
     assert code == 0, err
-    assert "read: 4 files from the last 1d under " in fx.joined(out) and "\nin view: 3 windows*, " in out
+    assert "read: 4 files %s in the last 1d under " % scope.CHANGED in fx.joined(out) and "\nin view: 3 windows*, " in out
     old = time.time() - 3 * corpus.DAY
     for path in root.rglob("*.jsonl"):
         os.utime(str(path), (old, old))
     code, out, err = fx.run_cli("context", "--root", str(root), "--since", "1d")
     assert code == 0, err
-    assert "read: 0 files from the last 1d under " in fx.joined(out) and "\nin view: 0 windows, 0 changes" in out
+    assert "read: 0 files %s in the last 1d under " % scope.CHANGED in fx.joined(out) and "\nin view: 0 windows, 0 changes" in out
     for bad, near in (("0d", "--since 1d"), ("1.5d", "--since 30d"), ("-1d", "--since 30d"), ("7", "--since 30d")):
         code, out, err = fx.run_cli("context", "--root", str(root), "--since=" + bad)
         assert code == 2 and not out and err.splitlines()[-1] == "e.g. %s context %s" % (glossary.PROG, near), err
@@ -184,14 +184,14 @@ def test_since_excludes_a_parent_before_dedup_so_its_continuation_owns_the_repla
     assert "%s=%s" % (schema.STARTED_BY_DIM, schema.REPLAYED) in out  # the continuation's window header
     assert headline % ("10 calls", "the 2 windows") in fx.headline(out) and kept % ("2 changes", "2 windows") in out.replace("*", "")
     assert sorted(fx.listed(out)) == ["%s/proj-a/%s" % (root, f) for f in (first, second)]
-    assert "read: 2 files from the last 1d under " in fx.joined(out) and "; 5 duplicates counted once\n" in fx.joined(out)
+    assert "read: 2 files %s in the last 1d under " % scope.CHANGED in fx.joined(out) and "; 5 duplicates counted once\n" in fx.joined(out)
     stale = time.time() - 2 * corpus.DAY
     os.utime(root / "proj-a" / "sess-0001.jsonl", (stale, stale))
     code, out, err = fx.run_cli(*args)
     assert code == 0, err
     assert heads(out) == [(1000, second)]  # booked from its first record now
     assert headline % ("5 calls", "1 window") in fx.headline(out) and kept % ("1 change", "1 window") in out.replace("*", "")
-    assert "read: 1 file from the last 1d under %s\n" % root in fx.joined(out)  # nothing set aside: nothing said
+    assert "read: 1 file %s in the last 1d under %s\n" % (scope.CHANGED, root) in fx.joined(out)  # nothing set aside: nothing said
     facts = fx.load_facts(root, 1)[1]
     assert {f.dims[schema.STARTED_BY_DIM] for f in facts} == {schema.SESSION_START}
 

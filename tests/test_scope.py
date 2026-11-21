@@ -50,7 +50,7 @@ def test_the_population_line_counts_the_unpriced_compactions(tmp_path):
     root = fx.window_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root))
     assert code == 0, err
-    assert "2 compactions: 1 began a window, 1 ended a file" in "\n".join(fx.sections(out)[0])  # after a line, or alone
+    assert scope.COMPACTED % ("2 compactions", 1, 1) in "\n".join(fx.sections(out)[0])  # after a line, or alone
     assert scope.SUMMARY not in out and scope.SUMMARY in " ".join(fx.run_cli("context", "--root", str(root), "-v")[1].split())
     assert "\nin view: %d windows%s, " % (len(fx.W_FINALS), glossary.MARKER) in out  # marked where counted
     code, out, err = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path / "plain")))
@@ -87,12 +87,12 @@ def test_the_read_line_wraps_by_one_rule_and_never_breaks_the_root(tmp_path):
         root = fx.cli_corpus(tmp_path / name)
         out = fx.run_cli("context", "--root", str(root))[1]
         lines = out.split("\n\nin view")[0].split("\nin view")[0].splitlines()
-        head = "read: 4 files from the last 7d (default) under "
+        head = "read: 4 files %s in the last 7d (default) under " % scope.CHANGED
         at = next(i for i, l in enumerate(lines) if str(root) in l)
         assert lines[at].endswith(str(root)) or lines[at].startswith(head + str(root)) or lines[
             at].startswith("  " + str(root)), lines
         assert (at == 0) == (len(head + str(root)) <= tables.WIDTH), lines
-        assert lines[at].endswith("; 1 with no call") == (len(lines[at]) <= tables.WIDTH and len(lines) == at + 1)
+        assert lines[at].endswith("; " + scope.CALLLESS % 1) == (len(lines[at]) <= tables.WIDTH and len(lines) == at + 1)
         assert all(len(l) <= tables.WIDTH for i, l in enumerate(lines) if i != at), lines
     assert len(str(root)) > tables.WIDTH  # vacuity guard: a root no line holds
 

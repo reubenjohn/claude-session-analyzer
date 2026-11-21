@@ -4,7 +4,7 @@ What each view prints unnarrowed is ``test_cli``."""
 import re
 
 import fixtures as fx
-from sa import checks, cli, glossary, grammar, headline, leaves as leaves_module, query, schema, tables
+from sa import checks, cli, glossary, grammar, headline, leaves as leaves_module, query, schema, scope, tables
 from sa.leaves import HEAVIEST
 
 CONTEXT = cli.VIEWS["context"]
@@ -170,7 +170,7 @@ def test_the_in_view_line_names_every_pin_and_counts_what_they_keep(tmp_path):
     assert code == 0, err
     code, unpinned, err = fx.run_cli("context", "--root", str(root), window)
     assert code == 0, err
-    read = "read: 4 files from the last 7d (default) under %s; 1 with no call" % root
+    read = "read: 4 files %s in the last 7d (default) under %s; %s" % (scope.CHANGED, root, scope.CALLLESS % 1)
     population = [l for l in fx.joined(out).splitlines() if l.startswith(("read: ", "in view"))]
     assert population == [read, "in view where %s %s: 2 changes* in 2 windows*" % (window, drill)]
     assert [l for l in fx.joined(unpinned).splitlines() if l.startswith(("read: ", "in view"))] == [

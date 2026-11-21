@@ -107,7 +107,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return emit([glossary.HELP], str, 0)
     root = Path(args.root) if args.root else corpus.default_root()
     if not root.is_dir():  # the default root, the nearest, where it is one
-        near = "e.g. " + grammar.run(args.view) if corpus.default_root().is_dir() else "by default ~/.claude/projects"
+        near = "without --root: " + grammar.run(args.view) if corpus.default_root().is_dir() else "by default ~/.claude/projects"
         return refusal.refuse(args.view, UsageError("--root names no directory; " + near, "no such directory: %s" % (
             args.root or paths.tilde(root))))
     misread = refusal.misplaced(args, root)

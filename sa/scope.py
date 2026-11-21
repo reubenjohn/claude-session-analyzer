@@ -23,6 +23,11 @@ ORPHANED = (("parent is missing", "parents are missing"),
 ORPHAN = ("its copy counts as its own", "their copies count as their own")
 
 
+CHANGED = "changed"  # the read line's word for the files --since kept by modification time
+CALLLESS = "%s with no call"  # files read that hold no call (help: a call is one request), so no window
+COMPACTED = "%s: %s began a window, %s at a file's end"  # the compactions read, by where they fell
+
+
 def population(view, sel: Selection, loaded: Corpus, since_default: bool = False,
                forest: Iterable[Fact] = (), names: Optional[Dict[str, str]] = None) -> List[str]:
     """The scope, first: the read, one line (the files ``--since`` kept, its
@@ -42,15 +47,15 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
     since = ("of any age" if loaded.since_days is None else "modified in the last %dd%s"
              % (loaded.since_days, " (default)" if since_default else ""))
     marks = windows.compactions(loaded, forest)
-    compacted = ["%s: %s began a window, %s ended a file" % (
+    compacted = [COMPACTED % (
         count(sum(marks.values()), "compaction"), num(marks["started"]), num(marks["ended"]))] if marks else []
     plural = schema.PLURAL[carrier]
-    head = "read: %s %s under " % (count(len(loaded.files), "file"), since.replace("modified in the", "from the")
+    head = "read: %s %s under " % (count(len(loaded.files), "file"), since.replace("modified", CHANGED)
                                    if loaded.since_days is not None else since)
     callless = len({f.name for f in loaded.files} - {f.window.file for f in forest})  # read, but no window
     cut = [text for n, text in ((loaded.skipped_lines, count(loaded.skipped_lines, "line") + " skipped"),
                                 (loaded.duplicate_records, count(loaded.duplicate_records, "duplicate") + " counted once"),
-                                (callless, "%s with no call" % num(callless))) if n]
+                                (callless, CALLLESS % num(callless))) if n]
     root = paths.tilde(loaded.root)  # a value: a directory named like a term is not the term
     lead = head if len(head + root) <= tables.WIDTH else "  "  # a long root on its own line
     read = [head.rstrip()] * (lead != head) + [style.tag(lead + root, "", values=((len(lead), len(lead + root)),))]
