@@ -233,9 +233,9 @@ rejected, every part in place (no shares, no drill).
 
 **D-AMBIGUOUS-OF-GROWTH (E5).** Ambiguous is read as a share of growth
 before shrink (whole windows), the only thing it can be: a cause pin's
-headline adds `= 14.3% of growth (96,746): growth not traced to one
-source`; the trigger reads `! 14.3% of growth not traced to one source:
-<command>` in place of the checks' share line. Threshold (decided by the
+headline adds `= 14.3% of growth 96,746, not traced to one source`; the
+trigger reads `! 13,835 (14.3% of growth 96,746) not traced to one source:
+<command>` in place of the checks' share line (wording: round 7). Threshold (decided by the
 lead): 10% of growth, the old floor's number on the ruled base, meaning
 kept: a tenth of what the growth walk attributes is untraced. It fires
 more often (the fixture: 31% of a 433-token growth): by design, small
