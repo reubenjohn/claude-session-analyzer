@@ -60,3 +60,15 @@ def test_a_per_call_leaf_without_its_population_raises(tmp_path):
     assert len(leaves.leaves(facts, fx.HELD, calls, total)) > 1  # vacuity guard: with them, lines
     with pytest.raises(schema.SchemaError):
         leaves.leaves(facts, fx.HELD, None, total)
+
+
+def test_the_candidates_unit_is_on_every_line_and_the_header_once_a_screen(homes):
+    """Round 6: a later candidate list has no header, so each of its lines
+    names its unit (vacuity guard: several lists print)."""
+    import test_screen_budgets as budgets
+    out = budgets.ok(homes["realistic"], "context", "by", "change", "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS))
+    heads = [l for l in out.splitlines() if l.strip() == "%s: %s" % (schema.CANDIDATES, leaves.HEAVIEST)]
+    lines = [l for l in out.splitlines() if l.lstrip().startswith("└")]
+    sized = [l for l in lines if re.search(r"└ \S+  [\d,]+ ", l)]
+    assert len(heads) == 1 and len(lines) > 4, out
+    assert sized and all(re.search(r"  [\d,]+ characters?", l) for l in sized), sized

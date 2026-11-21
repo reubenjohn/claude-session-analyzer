@@ -182,7 +182,7 @@ def recorded(candidate: schema.Candidate) -> str:
     if candidate.chars is None:
         return ""
     other = " + %s non-text" % num(candidate.other) if candidate.other else ""
-    return "%s characters%s" % (num(candidate.chars), other)
+    return count(candidate.chars, "character") + other
 
 
 HEAVIEST = "largest first, in characters as recorded"  # the candidates line: which one is heavy
