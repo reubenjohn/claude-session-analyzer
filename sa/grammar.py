@@ -44,10 +44,10 @@ change with --root, --since) and shows what to cut:
 
 Follow each screen's next command down to what to cut; its checks (✓) say what was verified.
   %(p)s context                             the answer and its tables
-  %(p)s context by tool                     focus on one table, every row
+  %(p)s context by tool                     one table, all its rows
   %(p)s context by peak,project             several tables, one after another
   %(p)s context tool=Bash command=Bash:cat  filter to rows you saw (DIM=VALUE); each narrows
-  %(p)s context tool=Bash by change         each change, with its file:line to open
+  %(p)s context tool=Bash by change         each change to a window's context, at file:line
   %(p)s spend by subagent                   what each subagent cost
 
 Add -v to any command: how its figures are computed and checked, and what its terms mean.

@@ -136,8 +136,10 @@ GLOSSARY: Dict[str, Term] = {
                          gloss="Claude's replies, read back"),
     schema.TOOL_RESULT: Term("a tool's output, booked exactly to its tool and command",
                              "the part you can act on: filter to it with tool=", gloss="tools' output"),
-    schema.USER_TEXT: Term("text typed into the window (by you or a hook)",
-                           "usually small: typing rarely fills a window", gloss="typed by you or a hook"),
+    schema.USER_TEXT: Term("text typed into the window (by you or a hook); in a subagent's window,"
+                           " the prompt it was given",
+                           "usually small: typing rarely fills a window; a subagent's prompt can be long",
+                           gloss="typed by you or a hook; a subagent's prompt"),
     schema.AMBIGUOUS: Term(
         "growth between two calls not traced to one source (e.g. several results at once)",
         ", ".join("%s (%s)" % r for r in ((schema.SEVERAL, "more than one entered"),
