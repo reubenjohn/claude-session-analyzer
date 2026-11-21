@@ -128,3 +128,16 @@ def test_a_tool_result_keeps_its_tool_when_its_tool_use_was_replayed(tmp_path):
                 and f.dims.get(schema.CAUSE_DIM) in schema.EXACT_CAUSES]
     assert (exact.dims[schema.TOOL_DIM], exact.dims[schema.COMMAND_DIM], exact.metrics[fx.DELTA]) == (
         "Bash", "Bash:pytest", fx.EXACT_FIRST_DELTA)
+
+
+def test_a_timestamp_that_is_no_iso_string_claims_no_order(tmp_path):
+    """A wider ``--root`` (``~/.claude``) holds other jsonl files whose
+    ``timestamp`` is a number: read beside transcripts, it neither crashes
+    the owner sort nor outranks a stamped copy."""
+    numeric = [dict(r, timestamp=1700000000 + n) for n, r in enumerate(fx.window_records())]
+    root = fx.corpus(tmp_path, {"proj-a/sess-0002.jsonl": numeric,
+                                "proj-a/sess-0001.jsonl": fx.stamped(fx.window_records(), 5),
+                                "history.jsonl": [{"display": "x", "timestamp": 1700000000}]})
+    loaded = corpus.load(root)
+    assert [s.path.stem for s in loaded.files] == ["sess-0001", "history", "sess-0002"]
+    assert all(r.duplicate for r in loaded.files[-1].records)  # the unstamped copy owns nothing

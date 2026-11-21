@@ -163,8 +163,10 @@ class _File(NamedTuple):
 
 
 def _span(lines: List[Tuple[int, dict]]) -> Tuple[str, str]:
-    """First and last record timestamps of a file (ISO strings order as text)."""
-    stamps = [data.get("timestamp") for _, data in lines if data.get("timestamp")]
+    """First and last record timestamps of a file (ISO strings order as text;
+    a timestamp of any other type, as a file under a wider ``--root`` may
+    carry, is no claim to an order)."""
+    stamps = [data["timestamp"] for _, data in lines if isinstance(data.get("timestamp"), str) and data["timestamp"]]
     return (stamps[0], stamps[-1]) if stamps else ("", "")
 
 
