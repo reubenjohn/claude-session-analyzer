@@ -206,13 +206,14 @@ def base_parts(sel: query.Selection, dim: str, metric: str) -> List[Tuple[str, f
 
 def parts(sel: query.Selection, dim: str, metric: str) -> List[Tuple[str, float]]:
     """The catch-all row's parts, largest first: its facts by cause (a
-    call, which has none, by what started its window)."""
+    call, which has none, by what started its window); none under a pin of
+    that dimension, whose one value the filter already names."""
     carrier = schema.metric(metric).carrier
     if dim not in schema.KIND_DIMENSIONS[carrier]:
         return []
     by = schema.CAUSE_DIM if schema.CAUSE_DIM in schema.KIND_DIMENSIONS[carrier] else schema.STARTED_BY_DIM
     lacking = query.select(sel.facts, [(dim, None)])
-    if not lacking or by == dim:
+    if not lacking or by == dim or by in dict(sel.where):  # a pinned cause: its one part repeats the pin
         return []
     return [(r.value, r.mass) for r in query.group(lacking, by, metric, sel.calls).rows
             if r.kind == query.REGULAR]

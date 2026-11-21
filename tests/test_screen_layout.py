@@ -115,3 +115,23 @@ def test_a_check_line_says_one_population(homes):
     tick = next(l for l in pinned.splitlines() if l.startswith(checks.OK))
     windows = re.search(r"over [\d,]+ calls in ([\d,]+) windows", fx.headline(pinned)).group(1)
     assert "in view" not in tick and tick.startswith("%s over %s windows: " % (checks.OK, windows))
+
+
+def test_a_catch_all_of_one_part_still_says_what_it_is(tmp_path):
+    """Round 2: ``no command`` under ``tool=Bash`` that is all ambiguous (two
+    Bash results at once, two commands) prints that one part: it is the
+    row's explanation; under a pin of the part's dimension it would only
+    repeat the filter, so none prints."""
+    ids = ("t1", "t2")
+    records = [fx.assistant("u1", "m1", fx.usage(1000, 10), [fx.tool_use("t1", "Bash", command="ls"),
+                                                             fx.tool_use("t2", "Bash", command="cat x")]),
+               fx.tool_result("r1", *ids), fx.assistant("u2", "m2", fx.usage(1510, 10), [fx.tool_use(
+                   "t3", "Bash", command="ls")]), fx.tool_result("r3", "t3"), fx.assistant("u3", "m3", fx.usage(1720, 5))]
+    root = str(fx.corpus(tmp_path, {"proj/sess-0001.jsonl": records}))
+    out = fx.run_cli("context", "--root", root, "%s=Bash" % schema.TOOL_DIM)[1]
+    label = schema.residual_label(schema.COMMAND_DIM)
+    row = re.search(r"^%s\s+([\d,]+)\s.*\n    = %s ([\d,]+)$" % (label, schema.AMBIGUOUS), out, re.M)
+    assert row and row.group(1) == row.group(2), out  # the one part, the whole row
+    pinned = fx.run_cli("context", "--root", root, "%s=%s" % (schema.CAUSE_DIM, schema.AMBIGUOUS), "by",
+                        schema.COMMAND_DIM)[1]
+    assert re.search(r"^%s\s+[\d,]+" % label, pinned, re.M) and "    = " not in pinned, pinned  # vacuity guard

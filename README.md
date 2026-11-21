@@ -76,6 +76,7 @@ a row: whole windows; part of avg: all they held ÷ all calls, before shrink; av
 by subagent    spend  calls  share
 agent-fake1      988      7    0.6%
 main         176,976     14   99.4%
+    = session_start 176,976
 = 100%       177,965     21  shares' base: the rows above
 ```
 

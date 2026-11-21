@@ -161,8 +161,8 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
     rest as ``+N more`` ending with ``more``, the command that prints them
     all; the ``= 100%`` row, the base every share is of, with its
     ``base_parts`` (``notes.base_parts``) if any; then the catch-all row
-    (``schema.residual_label``), its ``parts`` under it (none when one part
-    is the whole row), and the signed shrink row, in no share. ``total``
+    (``schema.residual_label``), its ``parts`` under it (one alone too: it
+    says what the row is), and the signed shrink row, in no share. ``total``
     closes the table with every row's sum and that text. The mass column
     is named for the metric as printed, the count column for the carrier
     kind it counts, or ``counts`` names the count columns and counts each
@@ -230,8 +230,7 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
         text = line(label, i + 1, "%6s" % (pct(share) if r.kind != BASE_LABEL else ""))
         note, below = "", []
         if r.kind == query.RESIDUAL:  # its parts under it, one layout for every catch-all
-            whole = len(parts) == 1 and abs(parts[0][1] - r.mass) < 0.5  # one part: the row itself
-            below = [] if whole or not parts else under(parts_text(parts), False)
+            below = under(parts_text(parts), False) if parts else []  # one part too: it says what the row is
             if pin and FOLDED.search(parts_text(parts)):
                 below += under(EVERY_PART + pin, True)
         elif i == values and hidden:
