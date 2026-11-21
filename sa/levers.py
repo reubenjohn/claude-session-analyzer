@@ -5,7 +5,7 @@ prints the walk; the next step pins its first row; the table pointer
 offers the dimensions left open."""
 from typing import List, Optional, Tuple
 
-from . import query, tables
+from . import query, schema, tables
 from .tables import num
 from .query import Selection
 from .schema import Fact
@@ -30,6 +30,17 @@ WITHIN = ", of which "  # the walk's next step: the largest row within the one b
 def largest(table: query.Table) -> Optional[query.Row]:
     """The largest regular row: the first, the rows being sorted by mass."""
     return next((r for r in table.rows if r.kind == query.REGULAR), None)
+
+
+def followed(sel: Selection, dim: str, metric: str, carrier: str) -> Optional[query.Row]:
+    """The catch-all row of ``dim`` the next step follows and the headline
+    names: with one cause in view (no cause table: the catch-all is that
+    cause's own), where it outweighs the top row; else None."""
+    if schema.CAUSE_DIM not in schema.KIND_DIMENSIONS[carrier] or open_dims(sel, (schema.CAUSE_DIM,), carrier):
+        return None
+    grouped = query.group(sel.facts, dim, metric, sel.calls)
+    top, rest = largest(grouped), next((r for r in grouped.rows if r.kind == query.RESIDUAL), None)
+    return rest if top is not None and rest is not None and rest.mass > top.mass else None
 
 
 def path(facts: List[Fact], levers: List[str], metric: str,

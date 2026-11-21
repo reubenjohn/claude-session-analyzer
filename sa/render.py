@@ -184,13 +184,9 @@ def next_step(view: View, sel: Selection, by: Optional[str], inv: grammar.Invoca
         top = max({f.window for f in carried}, key=lambda k: sum(
             abs(f.metrics[view.metric]) for f in carried if f.window == k))  # as ``leaves`` orders them
         add = [(schema.WINDOW_DIM, schema.window_value(top))]
-    one_cause = schema.CAUSE_DIM in schema.KIND_DIMENSIONS[carrier] and not levers.open_dims(
-        sel, (schema.CAUSE_DIM,), carrier)  # no cause table: a catch-all is that one cause's own
     for dim in levers.open_dims(sel, view.levers, carrier) if not add else ():
-        rows = query.group(sel.facts, dim, view.metric, sel.calls).rows
-        top = next((r for r in rows if r.kind == query.REGULAR), None)
-        rest = next((r for r in rows if r.kind == query.RESIDUAL), None)
-        if top is not None and one_cause and rest is not None and rest.mass > top.mass:
+        top = levers.largest(query.group(sel.facts, dim, view.metric, sel.calls))
+        if levers.followed(sel, dim, view.metric, carrier):
             add = [(dim, schema.residual_label(dim))]  # where the mass is: the catch-all's own pin
         elif top is not None:
             add = [(dim, tables.value(dim, top.value, names))]

@@ -4,6 +4,7 @@ never takes a term's ``*``, a drill's headline names every change filter,
 a window table has one column set in both views, a header names the share
 its rows print, and a ``✓`` says a thing once."""
 import re
+import shlex
 from types import SimpleNamespace
 
 import pytest
@@ -135,6 +136,41 @@ def test_the_next_step_goes_where_the_mass_is_a_catch_all_of_one_cause():
     lines, inv = step([schema.TOOL_RESULT, schema.STARTING_CONTEXT])  # vacuity guard: the same mass, two causes
     assert lines == [render.NEXT + inv.command(add=[(schema.TOOL_DIM, "Bash")])]
 
+
+
+def _untooled_ambiguous(tmp_path):
+    """Two ambiguous gaps: a large one of two tools' results and a typed
+    line (no tool), then a small one of two Bash results (tool=Bash)."""
+    reads = [fx.tool_use("toolu_0001", "Read", file_path="/x/a.py"), fx.tool_use("toolu_0002", "Grep")]
+    bashes = [fx.tool_use("toolu_0003", "Bash", command="ls"), fx.tool_use("toolu_0004", "Bash", command="ls")]
+    records = [fx.assistant("uuid-0001", "msg-0001", fx.usage(1000, 0), reads),
+               fx.tool_result("uuid-0002", "toolu_0001", "toolu_0002"), fx.user_text("uuid-0003", "z"),
+               fx.assistant("uuid-0004", "msg-0002", fx.usage(5000, 0), bashes),
+               fx.tool_result("uuid-0005", "toolu_0003", "toolu_0004"),
+               fx.assistant("uuid-0006", "msg-0003", fx.usage(5100, 0))]
+    return str(fx.corpus(tmp_path, {"proj-a/sess-0001.jsonl": records}))
+
+
+def test_the_headline_names_the_value_its_next_step_pins(tmp_path, root):
+    """Round 6: one story. The line over the next step names the value the
+    step pins: the top row, or the catch-all it follows where that
+    outweighs it (vacuity guard: one screen of each)."""
+    followed = []
+    for where, cause in [(_untooled_ambiguous(tmp_path), schema.AMBIGUOUS)] + [
+            (root, c) for c in schema.VOCABULARY[schema.CAUSE_DIM]]:
+        code, out, _ = fx.run_cli(CONTEXT, "%s=%s" % (schema.CAUSE_DIM, cause), "--root", where)
+        lines = out.splitlines()
+        at = next((i for i, l in enumerate(lines) if l.startswith(render.NEXT)), None)
+        if code or at is None or grammar.BY in lines[at]:
+            continue
+        step = lines[at]
+        while step.endswith("\\"):  # a long command continues on the next line
+            at += 1
+            step = step[:-1] + lines[at].strip()
+        dim, _, value = [w for w in shlex.split(step[len(render.NEXT):]) if "=" in w][-1].partition("=")
+        assert value in out.split(render.NEXT)[0].splitlines()[-1], (cause, out)  # the line over the step
+        followed.append(value == schema.residual_label(dim))
+    assert True in followed and False in followed, followed
 
 
 def test_a_command_named_other_says_beside_it_what_made_it_other(homes):

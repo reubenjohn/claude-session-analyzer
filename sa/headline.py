@@ -52,8 +52,11 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
                 _name(top, dims, names), num(top.mass)) + path if top else ""))
         if shrunk(view, sel):
             rows.append((schema.SHRINK, sel.total - added, SIGNED, "! %s, %s: %s" % trigger if trigger else ""))
-    elif top is not None and added:
-        rows.append(("largest " + dims[0], top.mass, None, _name(top, dims, names) + path))
+    elif top is not None and added:  # the catch-all the next step follows, where it outweighs the top
+        rest = levers.followed(sel, dims[0], view.metric, spec.carrier)
+        rows.append((schema.residual_label(dims[0]), rest.mass, None, "more than the largest %s, %s %s" % (
+            dims[0], _name(top, dims, names), num(top.mass))) if rest else (
+            "largest " + dims[0], top.mass, None, _name(top, dims, names) + path))
     heads = [part for text in line.split("\n") for part in clauses(text, tables.WIDTH - len(glossary.MARKER))]
     labels = drill_labels(sel, names) if per_call and sel.drill else []
     return [style.tag(part, style.HEADLINE, values=style.value_spans(part, [("", l) for l in labels]) * (i == 0))
