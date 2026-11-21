@@ -202,3 +202,34 @@ def test_every_declared_extractor_reads_its_real_input_shape():
     found = {tool: heads.head_of(tool, tool_input) for tool, tool_input in REAL_INPUTS.items()}
     assert found == {"Bash": "Bash:pytest", "Read": "Read:md", "Edit": "Edit:py",
                      "Write": "Write:py"}
+
+
+# Where the plain split hands over to shlex: a quote or escape mid-word, after
+# punctuation, after a word, at the start, unclosed; and plain text alone.
+SPLITS = ['a"b" c', "a&&'b'", "x\\ y", "x\\", "'", "a  ", "", " \t ", 'a|b"c"', "a\t'b'", ";;'x'",
+          "ab'", "a b'c d'e f", "a>b<c 2>&1", "(a);(b)|&c", "a#b 'c'"]
+
+
+def _shlex(command):
+    lexer = heads.shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split, lexer.commenters = True, ""
+    return lexer
+
+
+def _split(words):
+    out = []
+    try:
+        out.extend(words)
+    except ValueError:
+        out.append(ValueError)  # an unclosed quote or a trailing escape: where the words end
+    return out
+
+
+@pytest.mark.parametrize("command", SPLITS + [i["command"] for t, i, _ in CASES
+                                              if t == "Bash" and isinstance(i, dict) and "command" in i])
+def test_the_lazy_split_is_shlexs(command):
+    """``_lex`` splits plain text itself and hands the rest to shlex: the
+    words are shlex's, word for word, wherever the hand-over falls."""
+    for text in (command, command.replace("\n", ";")):
+        assert _split(heads._lex(text)) == _split(_shlex(text))
+    assert any(_split(heads._lex(s))[-1:] == [ValueError] for s in SPLITS)  # vacuity guard: an error is compared
