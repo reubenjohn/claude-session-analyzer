@@ -27,9 +27,8 @@ def _split(out):
 def test_the_marked_terms_and_the_defined_terms_are_one_set(tmp_path, args):
     out = fx.run_cli(*args, "--root", str(fx.cli_corpus(tmp_path)), "-v")[1]
     body, keyed = _split(out)
-    after = [keyed[i] for i in range(1, len(keyed)) if glossary.AFTER.get(glossary.key_of(keyed[i - 1])) == keyed[i]]
-    assert after and set(after) <= set(glossary.AFTER.values())  # vacuity guard: an entry that follows its lead's
-    keyed = [t for t in keyed if t not in after]
+    folded = ["its %s: " % glossary.AFTER[glossary.key_of(t)] for t in keyed if glossary.key_of(t) in glossary.AFTER]
+    assert folded and all(notes.INDENT + f in out for f in folded)  # vacuity guard: folded under its lead's (round 6)
     known = {glossary.printed(t) for t in glossary.GLOSSARY}
     spelt = sorted(known | {t.replace("_", " ") for t in known}, key=len, reverse=True)  # as printed
     marked = re.findall(r"(?<![\w-])(%s)s?%s" % ("|".join(map(re.escape, spelt)), STAR), body)
@@ -121,8 +120,8 @@ def test_a_value_named_like_a_term_is_never_marked(tmp_path):
 def test_an_explanation_prints_plain_and_underlines_only_what_the_screen_marked():
     """Round 4: -v's glosses are plain text (an underline vanishes in dim
     text). Round 5, one rule: an underline answers a ``*``, so only a term
-    the screen marked is underlined; a figure's word (``calls held``), the
-    entry after its lead's (``peak``) and a catch-all row open plain."""
+    the screen marked is underlined; a figure's word (``calls held``) and a
+    catch-all row open plain; ``peak`` folds into window's (round 6)."""
     window = glossary.printed(schema.WINDOW_DIM)
     tool = schema.TOOL_DIM
     lines = notes.block([(notes.CALLS_HELD, "", "the calls a change was held by")], [window], [tool])
@@ -131,6 +130,8 @@ def test_an_explanation_prints_plain_and_underlines_only_what_the_screen_marked(
     underlined = [line[a:b] for line in explained for a, b in line.terms]
     assert underlined == [window] and glossary.GLOSSARY[schema.WINDOW_DIM].marked
     opened = [line.split(":")[0].strip() for line in explained if not line.startswith(notes.INDENT)]
-    plain = {notes.CALLS_HELD, glossary.AFTER[schema.WINDOW_DIM], "%s (by %s)" % (schema.residual_label(tool), tool)}
+    assert glossary.AFTER[schema.WINDOW_DIM] not in opened  # round 6: folded into window's, never its own entry
+    assert any(l.startswith(notes.INDENT + "its %s: " % glossary.AFTER[schema.WINDOW_DIM]) for l in explained)
+    plain = {notes.CALLS_HELD, "%s (by %s)" % (schema.residual_label(tool), tool)}
     assert plain <= set(opened) and not any(glossary.GLOSSARY.get(glossary.key_of(p), glossary.Term()).marked
                                             for p in plain)  # vacuity guard: each prints, none a marked term

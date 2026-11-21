@@ -87,7 +87,7 @@ GLOSSARY: Dict[str, Term] = {
 }
 
 _KEYS = {printed: key for key, printed in PRINTED.items()}
-# An entry -v prints after another's, wherever that one's term prints: every window has a peak.
+# An entry -v folds into another's, wherever that one's term prints: every window has a peak.
 AFTER = {schema.WINDOW_DIM: schema.PEAK_DIM}
 
 

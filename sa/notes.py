@@ -60,17 +60,20 @@ def define(term: str, window: str = "") -> List[str]:
     """A marked word as this screen spells it: what it means, in one
     sentence on its own line, then the edge cases, why its number might
     surprise, under it; its example window pin one of this screen's,
-    ``window``, when given."""
+    ``window``, when given; its ``glossary.AFTER`` entry folded in (only a
+    marked word opens one)."""
     entry = glossary.GLOSSARY[glossary.key_of(term)]
     surprise = entry.surprise.replace(glossary.EXAMPLE_WINDOW, window or glossary.EXAMPLE_WINDOW)
-    return _wrapped("%s: %s" % (term, entry.meaning)) + _wrapped(surprise, INDENT)
+    after = glossary.GLOSSARY.get(glossary.AFTER.get(glossary.key_of(term), ""))
+    return _wrapped("%s: %s" % (term, entry.meaning)) + _wrapped(surprise, INDENT) + (_wrapped("its %s: %s; %s" % (
+        glossary.AFTER[glossary.key_of(term)], after.meaning, after.surprise), INDENT) if after else [])
 
 
 def _explains(lines: List[str], name: str, marked: Sequence[str] = ()) -> List[str]:
     """An explanation's lines, plain (an underline would vanish in dim
     text), its first underlining ``name`` where the screen ``marked`` it,
     as the marked term is (``style.Line.terms``): an underline is a ``*``'s
-    answer, so a figure, a catch-all row and ``peak`` open plain."""
+    answer, so a figure and a catch-all row open plain."""
     return [style.tag(line, "", terms=((2, 2 + len(name)),) * (i == 0 and name in marked))
             for i, line in enumerate(lines)]
 
@@ -94,8 +97,6 @@ def block(figures: Sequence[Tuple[str, str, str]], terms: Sequence[str],
         lines.append(style.tag(HEAD + "what the marked words and the catch-all rows mean", style.KEY))
         for term in terms:
             lines += _explains(define(term, window), term, terms)
-            after = glossary.AFTER.get(glossary.key_of(term))
-            lines += _explains(define(after), after, terms) if after else []
         for dim in (d for d in catch_alls if schema.RESIDUAL_NOTES.get(d, ("", []))[1]):
             label = "%s (by %s)" % (schema.residual_label(dim), dim)
             lines += _explains(_wrapped("%s: %s" % (label, schema.residual_cases(dim))), label, terms)
@@ -153,7 +154,7 @@ def figures(view, sel: query.Selection, shown: Sequence[Tuple[query.Table, objec
         top = next(r for r in grouped.rows if r.kind == query.REGULAR)
         mine = [f.metrics[schema.CONTEXT_TOKENS] for f in sel.window_facts
                 if f.kind == schema.CALL and f.dims.get(grouped.dim) == top.value]
-        gap = top.mass * (sel.calls or 0) - sum(mine)  # a whole row's held before shrink, less its sizes: its shrink
+        gap = top.mass * (sel.calls or 0) - sum(mine)  # the row's shrink
         out.append((glossary.printed(glossary.AVG_CALL), "a window row's calls' sizes summed ÷ its own calls",
                     "%s: %s ÷ %s = %s" % (value(grouped.dim, top.value, names), num(sum(mine)), num(len(mine)),
                                           num(sum(mine) / max(len(mine), 1))) + (
