@@ -193,7 +193,7 @@ def run_cli(*args):
     return done.returncode, done.stdout, done.stderr
 
 
-LEAF = re.compile(r"\s+(-?[\d,-]+\s+){1,3}:\d+(\s|$)")  # a by change/call row: its figures, then :line
+LEAF = re.compile(r"\s+(-?[\d,-]+\s+){1,%d}:\d+(\s|$)" % (1 + len(schema.SPEND_TERMS)))  # a fact row: figures, :line
 
 
 def marker(uuid):

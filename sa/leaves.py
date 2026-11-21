@@ -2,7 +2,8 @@
 sums, every one, grouped under the window they belong to, each row with
 what its figure needs to be recomputed (UX_PRINCIPLES 3): under a
 per-call metric a change's ``tokens`` and ``held`` (the calls that held
-it), whose product over the calls in view is its part of the average.
+it), whose product over the calls in view is its part of the average; a
+call's spend, its tokens of each priced kind (``schema.SPEND_TERMS``).
 The list closes with a Σ line reconciled to the headline, ``✓`` only
 when that arithmetic, redone from the printed operands, holds.
 
@@ -60,13 +61,15 @@ def leaves(facts: List[Fact], metric: str, calls: Optional[int], total: float,
     order = sorted(by_window, key=lambda k: -sum(abs(f.metrics[metric]) for f in by_window[k]))
     heads = [d for d in HEADER_DIMS if d not in pinned or d == schema.WINDOW_DIM]  # the same on every window
     dims = [d for d in ROW_DIMS if d not in pinned] if spec.carrier == schema.INCREMENT else []
-    names_ = [glossary.printed(metric)] + (["tokens", HELD] if per_call else []) + ["line"]
+    terms = [n for n, _ in schema.SPEND_TERMS] if metric == schema.SPEND else []  # a call's priced tokens
+    names_ = [glossary.printed(metric)] + (["tokens", HELD] if per_call else []) + [
+        glossary.printed(n) for n in terms] + ["line"]
 
     def figures(f: Fact) -> List[str]:
         n = held(f) if per_call else None
         return [num(f.metrics[metric] / divisor)] + (
             [num(f.metrics[schema.CONTEXT_DELTA]), "-" if n is None else num(n)] if per_call else []) + [
-            ":%d" % f.locator.line]
+            num(f.metrics.get(t, 0)) for t in terms] + [":%d" % f.locator.line]
     rows = {id(f): figures(f) + [" ".join(grammar.quote("%s=%s" % (d, value(d, f.dims[d], names)))
                                           for d in dims if d in f.dims)] for f in carried}
     header = names_ + ([DIMENSIONS] if dims else [])

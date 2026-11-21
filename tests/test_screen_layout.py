@@ -168,3 +168,28 @@ def test_every_window_header_of_the_facts_names_the_same_dimensions(homes):
         assert named <= {leaves.HEADER_DIMS}, (args, heads)  # each one, unpinned: none left out for not varying
         seen += len(heads) > 1
     assert seen  # vacuity guard: screens list several windows
+
+
+def test_a_call_row_recomputes_its_spend_and_every_spend_v_works_its_price(homes):
+    """Round 2, principle 3: a ``by call`` row carries its tokens of each
+    priced kind, so its spend is redone from the row; ``spend -v`` works
+    the price equation under its ✓ whatever is pinned."""
+    weights = [w for _, w in schema.SPEND_TERMS]
+    rows = 0
+    for corpus, args in SCREENS:
+        home, words = at(homes, corpus, args)
+        out = ok(home, *words)
+        if args[0] == SPEND and "-v" in args:
+            assert re.search(r"^  = %s +[\d,]+  %s the headline's$" % (glossary.printed(SPEND), tables.OK_MARK),
+                             out, re.M), (args, out)
+        if grammar.FACTS[SPEND] not in args:
+            continue
+        for line in out.splitlines():
+            cells = line.split()
+            if fx.LEAF.match(line) and len(cells) == 2 + len(weights):
+                figures = [int(c.replace(",", "")) for c in cells[:-1]]
+                assert tables.num(sum(t * w for t, w in zip(figures[1:], weights))) == cells[0], line
+                rows += 1
+    pinned = ok(homes["fixture"], SPEND, "%s=%s" % (schema.SUBAGENT_DIM, schema.residual_label(schema.SUBAGENT_DIM)),
+                "-v")
+    assert "%s ×" % glossary.printed(schema.SPEND_TERMS[0][0]) in pinned and rows  # vacuity guard

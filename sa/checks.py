@@ -153,7 +153,8 @@ def spend(sel: Selection, shown: Sequence[query.Table]) -> Tuple[List[str], List
         ok = num(summed) == num(sel.total)
         return [style.tag(("%s: %s summed = %s %s %s" % (
             OK if ok else tables.BAD_MARK, count(len(calls), "call"), glossary.printed(schema.SPEND), num(summed),
-            "" if ok else "not the headline's %s" % num(sel.total))).rstrip(), style.GOOD if ok else style.BAD)], []
+            "" if ok else "not the headline's %s" % num(sel.total))).rstrip(), style.GOOD if ok else style.BAD)], (
+            priced(sel) if ok else [])
     worked, holds = [], True
     for grouped in shown:
         regular = sum(r.mass for r in grouped.rows if r.kind == query.REGULAR)
