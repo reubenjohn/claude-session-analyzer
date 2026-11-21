@@ -155,8 +155,8 @@ def start_lever(sel: Selection) -> List[str]:
     top = max((r for r in by.rows if r.kind == query.REGULAR), key=lambda r: r.count, default=None)
     if not starts or top is None:
         return []
-    head = "  %s × %s tokens each on average:" % (count(len({f.window for f in starts}), schema.WINDOW_DIM),
-                                                 num(query.total(starts, schema.CONTEXT_DELTA) / len(starts)))
+    head = "  each window starts with %s tokens on average; %s started:" % (  # a mean, not the line above's product
+        num(query.total(starts, schema.CONTEXT_DELTA) / len(starts)), count(len({f.window for f in starts}), schema.WINDOW_DIM))
     lever = "fewer windows (%s %s) or smaller starts" % (num(top.count), top.value)
     lines = [head + " " + lever] if len(head) + 1 + len(lever) <= tables.WIDTH else [head, "    " + lever]
     return [style.tag(line, "", values=((line.find(top.value), line.find(top.value) + len(top.value)),) * (

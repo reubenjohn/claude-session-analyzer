@@ -193,8 +193,8 @@ def test_a_base_that_looks_like_a_cause_row_says_what_it_holds(homes):
     assert said >= 2  # vacuity guard: by tool and by command each differ from every cause row
 
 
-LEVER = re.compile(r"^  ([\d,]+) windows? × ([\d,]+) tokens each on average: fewer windows \(([\d,]+) (\w+)\)"
-                   r" or smaller starts$", re.M)
+LEVER = re.compile(r"^  each window starts with ([\d,]+) tokens on average; ([\d,]+) windows? started:\s+"
+                   r"fewer windows \(([\d,]+) (\w+)\) or smaller starts$", re.M)
 
 
 def test_the_starting_context_pin_says_its_lever_in_the_runs_numbers(homes):
@@ -207,7 +207,7 @@ def test_the_starting_context_pin_says_its_lever_in_the_runs_numbers(homes):
     m = LEVER.search(out)
     assert m, out
     windows = re.search(r" in ([\d,]+) windows", out.splitlines()[1]).group(1)
-    assert m.group(1) == windows and m.group(4) in schema.STARTS and int(m.group(3)) <= int(windows.replace(",", ""))
+    assert m.group(2) == windows and m.group(4) in schema.STARTS and int(m.group(3)) <= int(windows.replace(",", ""))
     assert not LEVER.search(ok(home, CONTEXT, "%s=%s" % (schema.CAUSE_DIM, schema.REPLIES)))  # vacuity guard
 
 
