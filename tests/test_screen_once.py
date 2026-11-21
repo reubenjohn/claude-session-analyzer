@@ -6,10 +6,11 @@ the cause table's rows, so with that table on screen the row is one line
 it, a folded part's pin under them. Corpora and helpers are
 ``test_screen_budgets``'s."""
 import re
+import shlex
 
 import fixtures as fx
-from sa import glossary, grammar, render, schema, tables
-from test_screen_budgets import CONTEXT, SCREENS, at, ok, parsed_tables, runs, sections
+from sa import glossary, grammar, headline, render, schema, tables
+from test_screen_budgets import CONTEXT, SCREENS, at, ok, parsed_tables, runs, sections, suggested
 
 CAUSE = "%s %s  " % (grammar.BY, schema.CAUSE_DIM)
 
@@ -118,3 +119,28 @@ def test_a_shrink_trigger_prints_once_beside_the_headlines_shrink(homes):
         assert len(lines) <= 1 and (not lines or headline or "=" in " ".join(args)), (args, out)
         fired += bool(headline)
     assert fired  # vacuity guard: a screen whose shrink fires
+
+
+def test_a_suggested_command_never_repeats_a_filter_in_view(homes):
+    """Round 8: a step from a pinned screen keeps its pins once."""
+    kept = 0
+    for args, out in _screens(homes):
+        for command in suggested(fx.joined(out)):
+            pins = [w for w in shlex.split(command) if "=" in w and not w.startswith("-")]
+            assert len(pins) == len(set(pins)), (args, command)
+            kept += any(p in args for p in pins)
+    assert kept  # vacuity guard: steps that keep a pin in view
+
+
+def test_what_shows_a_figure_is_named_as_a_whole_command(homes):
+    """Round 8: one rule for the line that says what shows a figure: it
+    ends in the command, whole, never a bare ``DIM=VALUE``; the ambiguous
+    sentence too, with or without its ``!`` (vacuity guard: both print)."""
+    said = set()
+    for args, out in _screens(homes):
+        lines = fx.joined(out).splitlines()
+        for line in lines:
+            assert not re.search(r": [a-z_]+=\S+$", line) or glossary.PROG in line, (args, line)
+        said |= {line.lstrip().startswith("!") for line, under in zip(lines, lines[1:] + [""])
+                 if headline.UNTRACED + ":" in line and glossary.PROG in line + under.lstrip()[:len(glossary.PROG)]}
+    assert said == {True, False}, said

@@ -6,11 +6,9 @@ Budgets, hard gates, as UX_PRINCIPLES' table states them, and no line
 printed whatever is asked; a command broken only where no line holds it. P1: every suggested command runs, every
 row label pins, every ``+N more`` command shows N more rows.
 
-Four corpora under throwaway HOMEs, so the root prints as ``~``: the
-README's fixture (``scripts/resync_examples.build``), ``corpora.wide``, whose
-default tables are cut, ``corpora.realistic``, a real week's shape, and
-``corpora.huge``, 10-digit figures under long project names, on which the
-default screens are held to the same budget."""
+The corpora (``build_homes``), each under a throwaway HOME, so the root
+prints as ``~``: the README's fixture and ``corpora``' shapes (cut tables, a
+real week, 10-digit figures, triggers), and one under a long ``--root``."""
 import importlib.util
 import re
 import shlex
@@ -136,7 +134,9 @@ def matrix():
     every += [(CONTEXT, "%s=%s" % (schema.STARTED_BY_DIM, schema.SESSION_START)),  # a window pin every corpus holds
               (CONTEXT, "%s=Bash" % schema.TOOL_DIM), (CONTEXT, "%s=Bash" % schema.TOOL_DIM, "-v"),
               (CONTEXT, "%s=%s" % (schema.TOOL_DIM, schema.residual_label(schema.TOOL_DIM))),
-              (SPEND, "%s=%s" % (schema.SUBAGENT_DIM, schema.residual_label(schema.SUBAGENT_DIM)))]
+              (SPEND, "%s=%s" % (schema.SUBAGENT_DIM, schema.residual_label(schema.SUBAGENT_DIM))),
+              (CONTEXT, grammar.BY, "%s,%s" % (schema.TOOL_DIM, schema.COMMAND_DIM), "%s=%s" % (
+                  schema.TOOL_DIM, schema.residual_label(schema.TOOL_DIM)))]
     return every
 
 
