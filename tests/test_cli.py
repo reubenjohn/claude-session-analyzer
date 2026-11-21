@@ -34,7 +34,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
         fx.total_line(CONTEXT.metric), fx.unit(CONTEXT.metric), len(held), glossary.MARKER,
         schema.SESSION_START, schema.FORK, glossary.GROWTH, headline.LARGEST)  # a start by its typable value
     assert fx.average(out) == [answer[0]]  # the level is the first line, not a line of its own
-    assert re.search(r"^%s\s+84,333\s+\d+\s+99\.5%%  %s$" % (  # one base, and its gloss
+    assert re.search(r"^%s\s+84,333\s+99\.5%%  %s$" % (  # one base, and its gloss
         schema.STARTING_CONTEXT, re.escape(render.GLOSSES[schema.STARTING_CONTEXT])), out, re.M)
     assert read == "read: %d files from the last 7d (default) under %s; 1 with no call" % (
         len(loaded.files), root)  # nothing skipped or duplicated: nothing said; the empty file is no window
@@ -47,8 +47,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
                for l in rooted[1:]), rooted
     # The cause table closes with its rows' sum, the average, against the
     # mean call; the summed total, then the gaps, are the two checks lines, last.
-    assert re.search(r"^%s\s+84,709\s+%d\s+%s = mean call size$" % (
-        tables.TOTAL_LABEL, sum(f.kind == INCREMENT for f in facts), tables.OK_MARK), out, re.M)
+    assert re.search(r"^%s\s+84,709\s+%s = mean call size$" % (tables.TOTAL_LABEL, tables.OK_MARK), out, re.M)
     trigger = "  ! 31.1%% of growth not traced to one source: %s context %s=%s --root %s" % (
         grammar.PROG, schema.CAUSE_DIM, schema.AMBIGUOUS, root)  # ~135 of the ~433 growth (D-AMBIGUOUS-OF-GROWTH)
     assert fx.checks(fx.joined(out)) == (  # what is checked, in plain words; the trigger: its share of growth
@@ -87,8 +86,8 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     assert "\n".join(notes.define(starting)) in verbose and starting not in "\n".join(fx.verbose(out))
     assert re.search(r"^%s\*?\s" % schema.AMBIGUOUS, out, re.M)
     assert re.search(r"^%s\*?\s+-57\s" % schema.SHRINK, out, re.M)
-    assert re.search(r"^by %s\s+%s\s+%s\s+share$"
-                     % (CAUSE, fx.printed(CONTEXT.metric), fx.count_column(CONTEXT.metric)), out, re.M)
+    assert re.search(r"^by %s\s+%s\s+share$" % (CAUSE, fx.printed(CONTEXT.metric)), out, re.M)  # no count column:
+    assert fx.count_column(CONTEXT.metric) not in out.split("\n\nby ")[1].splitlines()[0]  # a part needs none
 
 
 def test_spend_prints_totals_over_the_selection_and_the_largest_call(tmp_path):

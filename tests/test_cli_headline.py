@@ -20,7 +20,7 @@ def _levers_of(out):
 
 def _rows(out):
     """The regular rows of the tables shown, split: a label, its figures, its share."""
-    return [l.split() for l in out.splitlines() if re.match(r"^\S+\s+-?[\d,]+(\s+[\d,]+)+\s+[\d.]+%", l)]
+    return [l.split() for l in out.splitlines() if re.match(r"^\S+\s+-?[\d,]+(\s+[\d,]+)*\s+[\d.]+%", l)]
 
 
 def _largest_shown(out):
@@ -72,7 +72,7 @@ def test_a_pin_omits_the_tables_and_levers_it_implies(tmp_path):
     for dim in (schema.SUBAGENT_DIM, schema.SESSION_DIM, schema.PROJECT_DIM):  # two values each
         assert dim in also, dim  # a table away
     asked = fx.run_cli("context", "--root", str(root), "%s=Bash:pytest" % HEAD, "by", TOOL)[1]
-    assert re.search(r"^Bash\s+214\s+3\s+100\.0%$", asked, re.M)
+    assert re.search(r"^Bash\s+214\s+100\.0%$", asked, re.M)
     window = ["%s=%s" % (schema.WINDOW_DIM, fx.window_value("proj-a/sess-0001.jsonl"))]
     code, out, err = fx.run_cli("context", "--root", str(root), *window)
     assert code == 0, err
@@ -178,16 +178,16 @@ def test_headline_share_is_of_the_added_while_the_table_share_is_of_its_base(tmp
     root = fx.cli_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "by", TOOL)
     assert code == 0, err
-    assert re.search(r"^%s\s+84,552\s+\d+\s+-\n    = %s 84,333 \+ " % (
+    assert re.search(r"^%s\s+84,552\s+-\n    = %s 84,333 \+ " % (
         re.escape(schema.residual_label(TOOL)), schema.STARTING_CONTEXT), out, re.M)  # in no share, its parts under
     assert re.search(r"^%s\*?\s+-57\s" % re.escape(schema.SHRINK), out, re.M)
     assert " 84,333 99.5% " in fx.headline(out) and " 433 0.5% " in fx.headline(out)  # of the 84,766
     verbose = fx.run_cli("context", "--root", str(root), "by", TOOL, "-v")[1]
     assert re.search(r"\n  tokens added 254,860 - tokens shrunk 300 += 254,560 ", fx.worked(verbose))  # summed, in tokens
     assert " largest: Bash 214" in fx.headline(out)
-    assert re.search(r"^by %s\s.*\s+%s\s+share$" % (TOOL, fx.count_column(CONTEXT.metric)), out, re.M)
-    assert re.search(r"^Bash\s+214\s+3\s+100\.0%$", out, re.M)
-    assert re.search(r"^%s\s+214\s+3  %s$" % (re.escape(tables.BASE_LABEL), re.escape(  # the base: what has a tool
+    assert re.search(r"^by %s\s+%s\s+share$" % (TOOL, fx.printed(CONTEXT.metric)), out, re.M)  # no count column
+    assert re.search(r"^Bash\s+214\s+100\.0%$", out, re.M)
+    assert re.search(r"^%s\s+214  %s$" % (re.escape(tables.BASE_LABEL), re.escape(  # the base: what has a tool
         tables.BASE_NOTE)), out, re.M)
 
 

@@ -144,7 +144,7 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
     ``signed`` is False (a table above printed it: once a screen). ``total``
     closes the table with every row's sum and that text. The mass column
     is named for the metric as printed, the count column for the carrier
-    kind it counts, or ``counts`` names the count columns and counts each
+    kind it counts, or ``counts`` names the count columns (none: ``[]``) and counts each
     value (``-`` on a signed row, a mean's never summed). ``glosses`` print
     beside a row where the line has room (a signed row's under it). ``pin``,
     the command that pins the catch-all row, prints under its parts when
@@ -170,7 +170,7 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
                               and (signed or r.kind != query.SIGNED)]
     labels = [_label(r, grouped.dim, names) if i < values or r.kind not in (query.REGULAR, BASE_LABEL)
               else r.value for i, r in enumerate(shown)]
-    columns = counts or [(schema.PLURAL[schema.metric(metric).carrier], None)]
+    columns = counts if counts is not None else [(schema.PLURAL[schema.metric(metric).carrier], None)]
     every = sum(r.count for r in grouped.rows)
 
     def cell(name: str, per: Optional[Dict[str, float]], i: int, r: query.Row) -> str:

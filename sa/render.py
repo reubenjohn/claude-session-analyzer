@@ -121,11 +121,12 @@ def window_counts(sel: Selection, dim: str, metric: str) -> Optional[tables.Coun
     from and the calls they hold (a window has one value, so each adds up;
     the residual's under ``None``), then, in a per-call view, those calls'
     own average size (``tables.AVG_CALL``, a mean: never summed), which the
-    row's part of the average is not (spend prints none: a size is no cost); None for any other table, which counts its
-    carrier. One window a row: no windows column."""
+    row's part of the average is not (spend prints none: a size is no cost); for any other table, None,
+    which counts its carrier, or in a per-call view none, ``[]``: a part of
+    the average needs no count to be recomputed. One window a row: no windows column."""
     per_call = schema.metric(metric).aggregation == schema.PER_CALL
     if dim not in schema.WINDOW_DIMENSIONS:
-        return None
+        return [] if per_call else None
     shown = {f.window for f in sel.facts}
     per: Dict[Optional[str], Tuple[set, List[Fact]]] = {}
     for f in sel.window_facts:

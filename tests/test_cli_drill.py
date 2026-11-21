@@ -32,10 +32,10 @@ def test_a_drill_prints_a_table_that_has_only_a_residual_row(tmp_path):
     root = fx.cli_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=%s" % (CAUSE, schema.STARTING_CONTEXT), "by", TOOL)
     assert code == 0, err
-    assert re.search(r"^%s\s+84,333\s+3\s+-\n\n" % re.escape(schema.residual_label(TOOL)),
+    assert re.search(r"^%s\s+84,333\s+-\n\n" % re.escape(schema.residual_label(TOOL)),
                      out, re.M)  # one part, the whole row: no composite to show
     assert "; largest" not in fx.headline(out)
-    assert re.search(r"^by %s\s+%s\s+%s$" % (TOOL, fx.printed(CONTEXT.metric), fx.count_column(CONTEXT.metric)),
+    assert re.search(r"^by %s\s+%s$" % (TOOL, fx.printed(CONTEXT.metric)),
                      out, re.M)  # no row has a share, so no share column
     assert tables.BASE_LABEL not in out
 

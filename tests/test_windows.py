@@ -118,11 +118,12 @@ def test_the_cli_counts_inherited_once_per_fork_call_as_its_own_row(tmp_path):
     assert held > sum(fx.W_INHERITED.values()) > 0  # vacuity guard: held by more than one call
     code, out, err = fx.run_cli("context", "--root", str(root))
     assert code == 0, err
-    assert re.search(r"^%s\s+%s\s+2\s+\d" % (schema.INHERITED, tables.num(held / calls)), out, re.M)
+    assert re.search(r"^%s\s+%s\s+\d" % (schema.INHERITED, tables.num(held / calls)), out, re.M)
+    assert sum(f.dims.get(schema.CAUSE_DIM) == schema.INHERITED for f in facts) == 2  # one a fork
     assert "counted in parent" not in out
     code, out, err = fx.run_cli("context", "--root", str(root), "=".join(_pin(fx.W_FORK)))
     assert code == 0, err  # one window: every call of it held the copy, so per call it is the copy
-    assert re.search(r"^%s\s+1,500\s+1\s" % schema.INHERITED, out, re.M)
+    assert re.search(r"^%s\s+1,500\s" % schema.INHERITED, out, re.M)
     assert fx.headline(out).split("; ")[1].endswith(" + %s 1,500" % schema.INHERITED)  # its own term
 
 
