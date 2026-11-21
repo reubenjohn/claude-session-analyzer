@@ -34,6 +34,12 @@ def unhome(value: str) -> str:
 
 def home_text(text: str) -> str:
     """Free text (a refusal naming present values) with the encoded home
-    prefix and the home path printed as ``~``."""
-    text = re.sub(re.escape(_encoded_home()) + r"(?![A-Za-z0-9])", "~", text)
-    return re.sub(re.escape(str(Path.home())) + r"(?![A-Za-z0-9])", "~", text)
+    prefix and the home path printed as ``~`` where a word starts with them:
+    inside another path (``/tmp/x/-home-me-y``) they are no home, and the
+    path prints whole, so it pastes."""
+    for prefix in (_encoded_home(), str(Path.home())):
+        text = re.sub(WORD + re.escape(prefix) + r"(?![A-Za-z0-9])", "~", text)
+    return text
+
+
+WORD = r"(?<![\w./~-])"  # a word's start: not within a path or a name

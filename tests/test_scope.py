@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 import fixtures as fx
-from sa import checks, corpus, glossary, grammar, query, render, schema, scope, tables
+from sa import checks, corpus, glossary, grammar, paths, query, render, schema, scope, tables
 
 
 def _fork(tmp_path, parent):
@@ -95,3 +95,16 @@ def test_the_read_line_wraps_by_one_rule_and_never_breaks_the_root(tmp_path):
         assert lines[at].endswith("; 1 with no call") == (len(lines[at]) <= tables.WIDTH and len(lines) == at + 1)
         assert all(len(l) <= tables.WIDTH for i, l in enumerate(lines) if i != at), lines
     assert len(str(root)) > tables.WIDTH  # vacuity guard: a root no line holds
+
+
+def test_only_a_word_that_starts_with_home_prints_it_as_a_tilde(monkeypatch):
+    """Round 4: the home path, or a project name encoding it, prints as
+    ``~`` where a word starts with it; inside another path it is no home,
+    and that path prints whole, so it pastes."""
+    monkeypatch.setenv("HOME", "/nowhere/me")
+    encoded = paths._encoded_home()
+    assert encoded == "-nowhere-me"
+    said = "no project=%s-x under /nowhere/me/a or '%s-y'" % (encoded, encoded)
+    assert paths.home_text(said) == "no project=~-x under ~/a or '~-y'"  # vacuity guard: it still replaces
+    inside = "/tmp/cache/%s-x and /var/nowhere/me/b" % encoded
+    assert paths.home_text(inside) == inside
