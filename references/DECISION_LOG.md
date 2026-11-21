@@ -1,7 +1,7 @@
 # session-analyzer v2 — decision log
 
 Superseded rows: `DECISION_LOG_HISTORY.md` (`_HISTORY`). Moved, in force:
-`DECISION_LOG_HISTORY_2.md` (D-MEAN-CONTEXT, D-PEAK-BAND, D-MISSING-PARENT, D-READ-CACHE). Open work: Filed.
+`DECISION_LOG_HISTORY_2.md` (D-MEAN-CONTEXT, D-PEAK-BAND, D-MISSING-PARENT, D-READ-CACHE, phases 2-3). Open work: Filed.
 
 ## Sources — folded here, deleted 2026-11-16
 
@@ -225,33 +225,6 @@ table's `ambiguous` row is that share with its base; a drill, `by DIM`
 or `by change` screen still prints the line; the `!` trigger is
 unchanged. Rejected: raising the budget; cutting table rows.
 
-## Rulings — 2026-11-16, the repo (phase 2)
-
-Each DECIDED (orchestrator, by principle N; owner to review); N is
-`UX_PRINCIPLES.md` "The project is a screen too".
-
-| id | decided | by | rejected |
-|---|---|---|---|
-| D-REFS-LIVE | `references/` holds live docs only; the rest folded (Sources) | 2 | an `archive/` folder: git keeps them |
-| D-ONE-HISTORY | one `_HISTORY`; R1-P9 as proposed left to git | 1 | concatenating both (31.6K, over the 20K cap) |
-| D-BRIEF-WALK | `DESIGN_BRIEF.md` trimmed to the walk (§2), its gaps | 3 | keeping the retired engine's model |
-| D-PLAN-CURRENT | `PUBLISHING_PLAN.md` rewritten to today, kept | 3 | folding into AGENTS.md (at its cap; the clean-room text cites step 1) |
-| D-RESIDUAL-SCHEMA | `residual` into `schema` (a dimension's catch-all is vocabulary); dead `residual_note` deleted | 1 | `glossary` (words, not values; over 15K) |
-| D-ONE-SWEEP | `sweep_mean` into `sweep`; the proposal's sum-vs-average comparisons and `expand` deleted (their rulings are built); the held identity read from `reconciliation` | 2 | two measuring modules |
-| D-KEEP-MODULES | `grammar`, `notes`, `style`, `leaves` stay: one concern each, and any merge is over 15K | 2 | merging past the cap |
-| D-TEST-FILES | `test_sweep_mean` into `test_sweep`; `test_docs` (caps, examples); `test_scripts` (screens, agent eval) | 1 | one file per module where that file would pass 15K |
-| D-CI | `.github/workflows/ci.yml`: push/PR, Python 3.8, pytest; every corpus is a fixture, so nothing skips | 3 | a Python matrix (3.8 is the floor) |
-
-## Rulings — 2026-11-16, release (phase 3): as phase 2
-
-| id | decided | by | rejected |
-|---|---|---|---|
-| D-PIP | `pyproject.toml`; no console script: `sa` is acct's, and a 2nd name breaks printed = typed | 1 | an `sa` entry point |
-| D-VERSION | `sa.__version__`; manifests match (test); `-h` prints it | 2 | `--version` (retires nothing) |
-| D-CHANGELOG | `CHANGELOG.md`, 2.0.0 | 3 | GitHub notes only |
-| D-README-RUNS | README leads with install; its commands run on the fixture (test) | 1 | untested |
-| D-NEAREST-DECLARED | a closed-vocabulary typo names the nearest value | 1 | the list alone |
-
 ## Rulings — 2026-11-16, wrap-up: RULED by the owner 2026-11-16
 
 **D-TWO-PARTS.** A catch-all row names its two largest parts, then
@@ -326,6 +299,19 @@ row is omitted. D-SAME-FIGURE's parts read `= with a tool: tool_result N
 + ambiguous M`. A catch-all's parts go under it, then `each part:` its
 pin. A label too wide for its figures prints on its own line. `growth`'s
 unprinted entry is deleted.
+
+**Round 2 (same review, 2026-11-20; display only, no figure moved).**
+Amends round 1: a catch-all of one part prints it (it says what the row
+is), unless a filter names that part. A sum's part that is no figure of
+its own (a fold, spend's `rows`, the price terms) prints as the whole less
+the other parts, so that sum adds up as printed; every other part keeps
+its own rounding, the figure its pin prints (D-SAME-FIGURE), so such a sum
+can miss by rounding (a test bounds it). OPEN for the owner: exact sums
+everywhere vs the same figure on every screen. Nothing in view: no figure,
+no ✓, the next step widens `--since`. A window table says its rows are
+whole windows; facts' headers name the same dimensions; a call row
+carries its priced tokens. The glossary holds only what prints (a test);
+`View.notes` folds into spend's entry. `growth` reads `growth after start`.
 
 ## Filed, not built (re-checked 2026-11-16)
 

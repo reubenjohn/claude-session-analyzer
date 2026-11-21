@@ -91,3 +91,30 @@ every run while a session is live. Corrupt or unwritable: a fresh read.
 `SA_NO_CACHE` (tests) is no flag, no new concept. Measured interleaved,
 best of 3: 7.1s before, 2.9s cold, 2.4s warm. Budget: warm read within
 0.6x cold (`tests/test_cache.py`).
+
+## Rulings — 2026-11-16, the repo (phase 2) (moved 2026-11-20, verbatim)
+
+Each DECIDED (orchestrator, by principle N; owner to review); N is
+`UX_PRINCIPLES.md` "The project is a screen too".
+
+| id | decided | by | rejected |
+|---|---|---|---|
+| D-REFS-LIVE | `references/` holds live docs only; the rest folded (Sources) | 2 | an `archive/` folder: git keeps them |
+| D-ONE-HISTORY | one `_HISTORY`; R1-P9 as proposed left to git | 1 | concatenating both (31.6K, over the 20K cap) |
+| D-BRIEF-WALK | `DESIGN_BRIEF.md` trimmed to the walk (§2), its gaps | 3 | keeping the retired engine's model |
+| D-PLAN-CURRENT | `PUBLISHING_PLAN.md` rewritten to today, kept | 3 | folding into AGENTS.md (at its cap; the clean-room text cites step 1) |
+| D-RESIDUAL-SCHEMA | `residual` into `schema` (a dimension's catch-all is vocabulary); dead `residual_note` deleted | 1 | `glossary` (words, not values; over 15K) |
+| D-ONE-SWEEP | `sweep_mean` into `sweep`; the proposal's sum-vs-average comparisons and `expand` deleted (their rulings are built); the held identity read from `reconciliation` | 2 | two measuring modules |
+| D-KEEP-MODULES | `grammar`, `notes`, `style`, `leaves` stay: one concern each, and any merge is over 15K | 2 | merging past the cap |
+| D-TEST-FILES | `test_sweep_mean` into `test_sweep`; `test_docs` (caps, examples); `test_scripts` (screens, agent eval) | 1 | one file per module where that file would pass 15K |
+| D-CI | `.github/workflows/ci.yml`: push/PR, Python 3.8, pytest; every corpus is a fixture, so nothing skips | 3 | a Python matrix (3.8 is the floor) |
+
+## Rulings — 2026-11-16, release (phase 3): as phase 2
+
+| id | decided | by | rejected |
+|---|---|---|---|
+| D-PIP | `pyproject.toml`; no console script: `sa` is acct's, and a 2nd name breaks printed = typed | 1 | an `sa` entry point |
+| D-VERSION | `sa.__version__`; manifests match (test); `-h` prints it | 2 | `--version` (retires nothing) |
+| D-CHANGELOG | `CHANGELOG.md`, 2.0.0 | 3 | GitHub notes only |
+| D-README-RUNS | README leads with install; its commands run on the fixture (test) | 1 | untested |
+| D-NEAREST-DECLARED | a closed-vocabulary typo names the nearest value | 1 | the list alone |
