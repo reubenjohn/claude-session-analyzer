@@ -163,7 +163,7 @@ def sums(out):
                     found.append((line, _terms(beside.group(1)), rows[-1][1], " more " in beside.group(1)))
             elif table and body.startswith("= ") and rows:
                 found.append((body, _terms(body), rows[-1][1], " more " in body))
-            starting = re.match(r"^  starting context\*?\s+(%s)\s.*?(= .*)?$" % FIGURE, line)
+            starting = re.match(r"^  starting_context\*?\s+(%s)\s.*?(= .*)?$" % FIGURE, line)
             if starting:
                 more = section[i + 1].strip() if not starting.group(2) and i + 1 < len(section) else ""
                 text = starting.group(2) or (more if more.startswith("= ") else "")

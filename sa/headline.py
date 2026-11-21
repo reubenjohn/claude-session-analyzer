@@ -49,7 +49,7 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
     rows, extra = [], []  # the block's (what, tokens, share, where from), and the lines under its first
     top, path = _path(sel.facts, levers, view.metric, names, sel.calls)
     if starting and added:
-        rows.append((glossary.printed(schema.STARTING_CONTEXT).replace("_", " "), mass, mass / added,
+        rows.append((glossary.printed(schema.STARTING_CONTEXT), mass, mass / added,
                      _sum(view, starting, sel.calls)))
         extra = copied(sel, forest)
         if added - mass:

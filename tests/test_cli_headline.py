@@ -160,14 +160,14 @@ def test_the_headline_never_names_a_cause(tmp_path):
     assert "names a tool" in glossary.GLOSSARY[schema.AMBIGUOUS].surprise  # -v says so
     verbose = fx.run_cli("context", "--root", str(root), "by", CAUSE, "-v")[1]
     for value in (schema.STARTING_CONTEXT, schema.AMBIGUOUS):
-        term = glossary.printed(value).replace("_", " ") if value == schema.STARTING_CONTEXT else value
+        term = value
         assert "\n".join(notes.define(term)) in verbose, value
     # With one result the interval is exact: the same lead.
     root = fx.corpus(tmp_path / "exact", {"proj-a/sess-0001.jsonl": records[:2] + records[3:]})
     out = fx.run_cli("context", "--root", str(root), "by", CAUSE, "-v")[1]
     assert " largest: Read 125, of which " in fx.headline(out)
     assert " + 0 (0.0%%) %s + " % schema.AMBIGUOUS in fx.worked(out)  # the checks' split, worked under -v
-    assert schema.STARTING_CONTEXT.replace("_", " ") in dict(fx.key(out))  # vacuity guard: -v defines
+    assert schema.STARTING_CONTEXT in dict(fx.key(out))  # vacuity guard: -v defines
 
 
 def test_headline_share_is_of_the_added_while_the_table_share_is_of_its_base(tmp_path):

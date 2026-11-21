@@ -29,9 +29,9 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     held = [f.metrics[fx.PEAK] for f in facts if f.kind == schema.CALL]  # what each call held
     assert len(windows) == 3 and tables.num(sum(held) / len(held)) == "84,709"
     assert re.search(r"^%s\s+84,333\s" % schema.STARTING_CONTEXT, out, re.M)
-    assert first == ("%s84,709 %s, over %d calls in 3 windows; starting context%s 84,333 99.5%% = %s 84,000"
+    assert first == ("%s84,709 %s, over %d calls in 3 windows; %s%s 84,333 99.5%% = %s 84,000"
                      " + %s 333; %s 433 0.5%% %sBash 214, of which Bash:pytest 214") % (
-        fx.total_line(CONTEXT.metric), fx.unit(CONTEXT.metric), len(held), glossary.MARKER,
+        fx.total_line(CONTEXT.metric), fx.unit(CONTEXT.metric), len(held), schema.STARTING_CONTEXT, glossary.MARKER,
         schema.SESSION_START, schema.FORK, glossary.GROWTH, headline.LARGEST)  # a start by its typable value
     assert fx.average(out) == [answer[0]]  # the level is the first line, not a line of its own
     assert re.search(r"^%s\s+84,333\s+99\.5%%  %s$" % (  # one base, and its gloss
@@ -82,7 +82,7 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     also = fx.also(out)
     assert dim in also  # named on the table pointer, a table away
     verbose = fx.run_cli("context", "--root", str(root), "-v")[1]  # never split by content: -v says so
-    starting = glossary.printed(schema.STARTING_CONTEXT).replace("_", " ")
+    starting = glossary.printed(schema.STARTING_CONTEXT)
     assert "\n".join(notes.define(starting)) in verbose and starting not in "\n".join(fx.verbose(out))
     assert re.search(r"^%s\*?\s" % schema.AMBIGUOUS, out, re.M)
     assert re.search(r"^%s\*?\s+-57\s" % schema.SHRINK, out, re.M)

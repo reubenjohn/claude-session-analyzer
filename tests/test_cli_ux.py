@@ -136,7 +136,7 @@ def test_v_defines_a_marked_word_from_the_glossary_and_explain_is_refused_naming
     root = fx.cli_corpus(tmp_path)
     out = fx.run_cli("context", "--root", str(root), "-v")[1]
     entry = glossary.GLOSSARY[schema.STARTING_CONTEXT]
-    text = dict(fx.key(out))[glossary.printed(schema.STARTING_CONTEXT).replace("_", " ")]
+    text = dict(fx.key(out))[glossary.printed(schema.STARTING_CONTEXT)]
     assert text == "%s %s" % (entry.meaning, entry.surprise)  # the sentence, then its edge cases
     assert all(len(l) <= tables.WIDTH for l in fx.verbose(out))
     code, said, err = fx.run_cli("explain", schema.STARTING_CONTEXT)

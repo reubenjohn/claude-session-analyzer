@@ -39,7 +39,7 @@ that narrows it, run by run, to something you can fix:
 <!-- example: context | average context per call -->
 ```
 average context per call* 84,709 tokens, over 21 calls in 3 windows
-  starting context*    84,333  99.5%  = session_start 84,000 + fork 333
+  starting_context*    84,333  99.5%  = session_start 84,000 + fork 333
   growth after start      433   0.5%  largest: Bash 214, of which Bash:pytest 214
 → next: python3 -m sa context tool=Bash
 ```
@@ -76,7 +76,6 @@ a row: whole windows; part of avg: all they held ÷ all calls, before shrink; av
 by subagent    spend  calls  share
 agent-fake1      988      7    0.6%
 main         176,976     14   99.4%
-    = session_start 176,976
 = 100%       177,965     21  shares' base: the rows above
 ```
 

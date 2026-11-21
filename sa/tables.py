@@ -140,7 +140,7 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
     all; the ``= 100%`` row, the base every share is of, with its
     ``base_parts`` (``notes.base_parts``) if any; then the catch-all row
     (``schema.residual_label``), its ``parts`` under it (one alone too: it
-    says what the row is), and the signed shrink row, in no share, unless
+    says what the row is, unless the row is a population, ``main``), and the signed shrink row, in no share, unless
     ``signed`` is False (a table above printed it: once a screen). ``total``
     closes the table with every row's sum and that text. The mass column
     is named for the metric as printed, the count column for the carrier
@@ -217,7 +217,8 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
         if r.kind == query.RESIDUAL and causes:  # one line: the cause table above holds its parts
             note = parts_text(parts) if len(parts) == 1 else pin
         elif r.kind == query.RESIDUAL:  # its parts under it, one layout for every catch-all
-            below = under(parts_text(parts, whole=r.mass), False) if parts else []  # one part too: what it is
+            alone = len(parts) == 1 and grouped.in_base(r)  # a population's one part: its label says it
+            below = under(parts_text(parts, whole=r.mass), False) if parts and not alone else []  # else what it is
             if pin and FOLDED.search(parts_text(parts)):
                 below += under(EVERY_PART + pin, True)
         elif i == values and hidden:
