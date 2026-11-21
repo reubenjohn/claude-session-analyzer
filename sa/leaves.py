@@ -16,13 +16,14 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from . import glossary, grammar, query, schema, style
 from .schema import Fact
-from .tables import OK_MARK, BAD_MARK, WIDTH, command_lines, count, num, value
+from .tables import OK_MARK, BAD_MARK, WIDTH, broken, command_lines, count, num, value
 
 HELD = "calls held"  # the column of the calls that held a change
 DIMENSIONS = "dimensions"  # a row's own, as pins: every one but those pinned, so each pastes as printed
 # The window's own dimensions, named on its header when they vary; the
-# file names its project, session and subagent.
+# file names its project and session.
 HEADER_DIMS = (schema.WINDOW_DIM, schema.STARTED_BY_DIM, schema.PEAK_DIM)
+SUBAGENT = schema.SUBAGENT_DIM  # named too, where the window has one: its file's name is no label
 ROW_DIMS = (schema.CAUSE_DIM, schema.REASON_DIM, schema.TOOL_DIM, schema.COMMAND_DIM)
 
 
@@ -98,8 +99,8 @@ def leaves(facts: List[Fact], metric: str, calls: Optional[int], total: float,
         cut = mine[2 * limit:] if limit is not None and len(order) > 1 and more else []
         mine = mine[:len(mine) - len(cut)]
         dims_of = mine[0].dims
-        tags = "  ".join("%s=%s" % (d, schema.window_value(key) if d == schema.WINDOW_DIM else dims_of.get(d))
-                         for d in heads)
+        tags = "  ".join(grammar.quote("%s=%s" % (d, schema.window_value(key) if d == schema.WINDOW_DIM else value(
+            d, dims_of[d], names))) for d in heads + [SUBAGENT] * (SUBAGENT not in pinned) if d in dims_of or d in heads)
         path = posixpath.relpath(key.file, common or ".")
         lines += _window_head("./" + path if path.startswith("-") else path, tags)  # never read as a flag
         for f in mine:
@@ -133,17 +134,6 @@ def _under(title: str, root: str, files: List[str]) -> Tuple[str, List[str]]:
 
 
 FILES_IN = ", files in "
-
-
-def broken(path: str) -> List[str]:
-    """A path within the line budget, broken after a ``/`` (a locator is
-    never cut short), each continuation indented."""
-    parts = []
-    while len(path) > WIDTH:
-        cut = path.rfind("/", 0, WIDTH) + 1 or WIDTH
-        parts.append(path[:cut])
-        path = "  " + path[cut:]
-    return parts + [path]
 
 
 def _window_head(path: str, tags: str) -> List[str]:
@@ -182,8 +172,9 @@ def _sigma(carried: List[Fact], metric: str, calls: Optional[int], total: float)
         figure = sum(f.metrics[metric] for f in carried)
         text = "Σ %s: %s %s" % (n, glossary.printed(metric), num(figure))
     ok = num(figure) == num(total)
-    return style.tag("%s %s the headline's %s" % (text, OK_MARK if ok else BAD_MARK + " not", num(total)),
-                     style.GOOD if ok else style.BAD)
+    line = "%s %s the headline's %s" % (text, OK_MARK if ok else BAD_MARK + " not", num(total))
+    return style.tag(line if len(line) <= WIDTH or not ok else "%s %s the headline's" % (text, OK_MARK),
+                     style.GOOD if ok else style.BAD)  # the same figure, unrepeated where the line is full
 
 
 def recorded(candidate: schema.Candidate) -> str:

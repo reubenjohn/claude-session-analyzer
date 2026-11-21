@@ -43,7 +43,8 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     assert orphan == " " * len("in view: ") + "1 fork whose parent is missing: its copy counts as its own"
     rooted = [line for line in fx.joined(out).splitlines() if str(root) in line]  # locators are root-relative
     assert rooted[0] == read and len(rooted) > 1  # every command keeps --root, wrapped to the line budget
-    assert all(l.lstrip().startswith((grammar.PROG, render.NEXT, "--root", "!")) for l in rooted[1:]), rooted
+    assert all(l.lstrip().startswith((grammar.PROG, render.NEXT, "--root", "!", tables.EVERY_PART))
+               for l in rooted[1:]), rooted
     # The cause table closes with its rows' sum, the average, against the
     # mean call; the summed total, then the gaps, are the two checks lines, last.
     assert re.search(r"^%s\s+84,709\s+%d\s+%s = mean call size$" % (
@@ -51,19 +52,23 @@ def test_context_reconciles_and_counts_its_population(tmp_path):
     trigger = "  ! 31.1%% of growth not traced to one source: %s context %s=%s --root %s" % (
         grammar.PROG, schema.CAUSE_DIM, schema.AMBIGUOUS, root)  # ~135 of the ~433 growth (D-AMBIGUOUS-OF-GROWTH)
     assert fx.checks(fx.joined(out)) == (  # what is checked, in plain words; the trigger: its share of growth
-        "%s over 3 windows in view: rows to the average call, changes to final window sizes\n" % checks.OK + trigger)
+        checks.CHECKED % (checks.OK, "3 windows") + "\n" + trigger)
     by_tool = fx.run_cli("context", "--root", str(root), "by", schema.TOOL_DIM)[1]
     assert fx.joined(fx.checks(by_tool)).endswith(trigger)
-    assert re.search(r"^%s .* \+ %s\%s \d" % (schema.residual_label(schema.TOOL_DIM), schema.AMBIGUOUS,
-                                               glossary.MARKER), by_tool, re.M)
+    assert re.search(r"^%s .*\n    = .* \+ %s\%s \d" % (schema.residual_label(schema.TOOL_DIM), schema.AMBIGUOUS,
+                                                       glossary.MARKER), by_tool, re.M)  # its parts under it
     worked = fx.run_cli("context", "--root", str(root), "-v")[1].splitlines()
     added = "tokens added 254,860 - tokens shrunk 300"  # the widest label sets the figures' column
     row = lambda label, figure, after="": ("  %-*s  %9s  %s" % (len(added), label, figure, after)).rstrip()
+    link = [l for l in worked if l.startswith("  the %s row: " % schema.SHRINK)]  # tokens to the row, per call
+    shrink_row = re.search(r"^%s\*?\s+(-[\d,]+)\s" % schema.SHRINK, out, re.M).group(1)
+    assert len(link) == 1 and link[0].endswith(" = " + shrink_row) and " -300 tokens " in link[0], link
+    worked.remove(link[0])
     assert worked[-6:] == [  # -v: the vertical worked equation, in this run's numbers
         row("each change's tokens × calls held", tables.num(sum(held))),
         row("÷ calls in view", len(held)),
-        row("= average call", "84,709", "✓ same as the mean measured call size"),
-        row(added, "= " + format(3 * fx.FINAL_OCCUPANCY + 250000, ",d"), "✓ same as the final window sizes"),
+        row("= average call", "84,709", "✓ = mean measured call size"),
+        row(added, "= " + format(3 * fx.FINAL_OCCUPANCY + 250000, ",d"), "✓ = the " + checks.LAST_SIZES),
         "  18 calls after their window's first = 21 calls - 3 windows, counted (not tokens)",
         "    = 6 (33.3%) one source + 9 (50.0%) ambiguous + 3 shrank  ✓"]
     assert "reconciliation" not in out and "MISMATCH" not in out  # full detail only on failure
@@ -95,7 +100,7 @@ def test_spend_prints_totals_over_the_selection_and_the_largest_call(tmp_path):
     assert first.startswith(fx.total_line(SPEND.metric)) and fx.unit(SPEND.metric) in first
     # project is pinned; subagent is spend's lever, and the fork bills exactly
     # what its parent does, so it is half the total.
-    assert re.search(r"over 14 calls in 2 windows where project=proj-a; largest %s [\d,]+ agent-fake1$"
+    assert re.search(r"over 14 calls in 2 windows; largest %s [\d,]+ agent-fake1$"
                      % schema.SUBAGENT_DIM, first)  # its share is its table's: one share a figure
     verbose = fx.run_cli("spend", "--root", str(root), "project=proj-a", "-v")[1]
     assert cli.SPEND_NOTE in dict(fx.key(verbose))[fx.printed(SPEND.metric)]
@@ -107,7 +112,9 @@ def test_spend_prints_totals_over_the_selection_and_the_largest_call(tmp_path):
     totals = " ".join(text for label, text in fx.key(verbose)  # -v works them, a plain line each
                       if label == notes.OTHERS % SPEND.metric)
     assert all(re.search(r"\b%s [\d,]+\b" % glossary.printed(name), totals) for name in others), totals
-    assert all(glossary.printed(name) not in out and name not in totals for name in others)
+    assert all(not re.search(r"\b%s [\d,]+" % glossary.printed(name), out) and name not in totals
+               for name in others)  # the default screen says output is not counted, with no figure
+    assert "%s not counted" % glossary.printed("output_tokens") in first
     # D-SPEND-TERMS: the price equation, worked under the ✓ line, one term a line, summing to the headline
     equation = verbose.splitlines()[-len(schema.SPEND_TERMS) - 1:]
     total = re.search(re.escape(fx.total_line(SPEND.metric)) + r"([\d,]+)", first).group(1)
@@ -189,5 +196,5 @@ def test_two_subagents_one_label_keep_their_whole_ids():
     def fact(agent, file):
         return schema.Fact(schema.CALL, {schema.SUBAGENT_DIM: agent}, {}, schema.Locator(file, 1, None), {}, None)
     facts = [fact("a1234567aa", "x.jsonl"), fact("a1234567bb", "y.jsonl"), fact("a7654321cc", "z.jsonl")]
-    names = tables.subagent_names({"x.jsonl": "Plan", "y.jsonl": "Plan", "z.jsonl": "Plan"}, facts)
+    names = cli.subagent_names({"x.jsonl": "Plan", "y.jsonl": "Plan", "z.jsonl": "Plan"}, facts)
     assert names == {"a7654321cc": "Plan a7654321"}  # the two that share a label are not renamed

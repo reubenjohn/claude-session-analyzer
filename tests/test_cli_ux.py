@@ -208,7 +208,7 @@ def test_an_encoded_home_prints_as_a_tilde_and_selects_as_printed(tmp_path, monk
 def test_the_answer_and_checks_words_each_explain(tmp_path):
     """Unmarked words a reader meets in the default output are explained
     where they print or under ``-v``: a cause's gloss beside its row, the
-    checks' calls by their working; growth keeps its glossary entry."""
+    checks' calls by their working; growth, unmarked, needs no entry."""
     root = fx.cli_corpus(tmp_path)
     out = fx.run_cli("context", "--root", str(root))[1]
     for word in (glossary.GROWTH, schema.REPLIES):
@@ -216,7 +216,8 @@ def test_the_answer_and_checks_words_each_explain(tmp_path):
     assert re.search(r"^%s\s.*%%  %s$" % (schema.REPLIES, re.escape(render.GLOSSES[schema.REPLIES])), out, re.M)
     verbose = fx.run_cli("context", "--root", str(root), "-v")[1]
     assert "\n  18 calls after their window's first = 21 calls - 3 windows, " in fx.worked(verbose)
-    assert headline.WITHIN in out and "(of which)" in glossary.GLOSSARY[glossary.GROWTH].meaning
+    assert headline.WITHIN in out and glossary.GROWTH not in glossary.GLOSSARY  # plain words, no entry, no *
+    assert glossary.GROWTH + glossary.MARKER not in out
 
 
 def test_the_peak_guidance_says_where_to_start_with_no_verdict_number():

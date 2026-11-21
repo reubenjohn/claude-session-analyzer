@@ -30,6 +30,7 @@ def test_screens_prints_every_listed_screen_with_its_exit(tmp_path):
     assert exits.count(2) == 3 and set(exits) == {0, 2}  # three refusals, every other screen runs
     assert sum("--root" in h for h in heads) == len(heads) - 2  # the front door and -h take none
     assert "\n✓ numbers add up" in done.stdout and "by change, files in " in done.stdout
+    assert done.stdout.rstrip().endswith("\n===== 0 lines over 100 columns")  # the budget, reported
 
 
 EVALS = Path(__file__).resolve().parents[1] / "evals"

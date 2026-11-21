@@ -119,7 +119,8 @@ def figures(view, sel: query.Selection, shown: Sequence[Tuple[query.Table, objec
         what = glossary.printed(glossary.AVERAGE).replace("_", " ") if not sel.drill else (
             "the filtered part, %s" % ", ".join("%s=%s" % (d, schema.residual_label(d) if v is None else value(d, v, names))
                                               for d, v in sel.drill))
-        out.append((what, "its changes' tokens × calls held, summed, ÷ the calls in view",
+        out.append((what, "its changes' tokens × calls held, summed, ÷ the calls in view" + (
+            "" if facts else "; calls held: the calls from the one a change entered at to its window's end"),
                     "%s ÷ %s = %s" % (num(mass), num(sel.calls), num(sel.total))))
     else:
         out.append((glossary.printed(view.metric), "a call's input tokens, each kind × its price: worked"
@@ -154,11 +155,12 @@ def figures(view, sel: query.Selection, shown: Sequence[Tuple[query.Table, objec
 
 
 def pointer(command: str, gloss: str, pad: int = 0) -> List[str]:
-    """A way deeper as a command that pastes and runs, its gloss beside it
-    where the line has room, else under it."""
+    """A way deeper as a command that pastes and runs, its gloss beside it,
+    at the column ``pad``, where the line has room, else under it: the
+    glosses beside their commands align."""
     first = tables.command_lines("", command)
-    if gloss and len(first) == 1 and len(command) + 2 + len(gloss) <= tables.WIDTH:  # aligned where it fits
-        first = [command.ljust(pad if pad + 2 + len(gloss) <= tables.WIDTH else 0) + "  " + gloss]
+    if gloss and len(first) == 1 and max(pad, len(command)) + 2 + len(gloss) <= tables.WIDTH:
+        first = [command.ljust(pad) + "  " + gloss]
     elif gloss:
         first += ["    " + gloss]
     return [style.tag(line, style.KEY, values=((0, len(command)),) if glossary.PROG in line else ()) for line in first]
@@ -178,17 +180,17 @@ def also_by(sel: query.Selection, view, carrier: str, printed: List[str],
     return [(inv.command(by=rest[0]), ALSO + ", ".join(rest[1:]) if rest[1:] else "")]
 
 
-TRACED = "%s traced to one %s"  # an ambiguous part of a table that names it a value: every candidate shared one
-
-
 def base_parts(sel: query.Selection, dim: str, metric: str) -> List[Tuple[str, float]]:
     """The ``= 100%`` row's parts by cause, wherever it would read as one
     cause's figure and is not: in a table of a dimension only some causes
     carry (``tool``, ``command``), when its base holds more than one cause,
-    or less of one than the cause table's row (by tool holds the ambiguous
-    traced to one tool, D-AMBIGUOUS-TOOL: tool_result 49,798 there, 60,664
-    here). None when it is every cause's, as a window dimension's is, or
-    exactly one cause's row (by reason: the ambiguous)."""
+    or less of one than the cause table's row; each the part of its cause
+    that has a ``dim`` (printed ``with a tool:``: an ambiguous change has a
+    tool when every candidate shared one, D-AMBIGUOUS-TOOL), so by tool's
+    and by command's differ by what has a tool and no command. None when
+    it is every cause's, as a window dimension's is, exactly one cause's
+    row (by reason: the ambiguous), or the cause table's rows exactly
+    (under tool=Bash)."""
     carrier = schema.metric(metric).carrier
     if (dim == schema.CAUSE_DIM or dim in schema.WINDOW_DIMENSIONS
             or schema.CAUSE_DIM not in schema.KIND_DIMENSIONS[carrier]):
@@ -197,10 +199,9 @@ def base_parts(sel: query.Selection, dim: str, metric: str) -> List[Tuple[str, f
                           if r.kind == query.REGULAR}
     whole = rows(sel.facts)
     parts = rows([f for f in sel.facts if f.dims.get(dim) is not None])
-    if len(parts) < 2 and all(abs(m - whole.get(c, 0)) < 0.5 for c, m in parts.items()):
-        return []
-    return [(TRACED % (c, dim) if c == schema.AMBIGUOUS else c, m)
-            for c, m in sorted(parts.items(), key=lambda p: -p[1])]
+    if (len(parts) < 2 or set(parts) == set(whole)) and all(abs(m - whole.get(c, 0)) < 0.5 for c, m in parts.items()):
+        return []  # one cause's whole row, or the cause table's own rows: nothing reads otherwise
+    return sorted(parts.items(), key=lambda p: -p[1])
 
 
 def parts(sel: query.Selection, dim: str, metric: str) -> List[Tuple[str, float]]:

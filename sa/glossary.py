@@ -13,7 +13,7 @@ from typing import Dict, NamedTuple
 from . import schema
 from .schema import SchemaError
 
-GROWTH = "growth"  # the headline's line for what the windows added after their start
+GROWTH = "growth"  # the headline's line for what the windows added after their start: plain, no entry
 AVERAGE = "average_context_per_call"  # the headline's level: what a call held, averaged
 AVG_CALL = "avg_call"  # a window row's own average call size, beside its part of the average
 # D-NO-VERDICT: where to start, in plain words; no measured rot threshold exists, so no number.
@@ -42,8 +42,10 @@ class Term(NamedTuple):
 GLOSSARY: Dict[str, Term] = {
     schema.WINDOW_DIM: Term(
         "one context window, from its start to its file's end or the next compaction",
-        "it starts at a session start, subagent, fork, replay or compaction; filter to one with %s;"
-        " a file with no call is read but is no window" % EXAMPLE_WINDOW, True),
+        "it starts at a session start, a subagent, a compaction, or a fork or replay (a copy of another"
+        " window's context, counted once, as inherited); filter to one with %s; a file with no call is"
+        " no window. Its peak (peak=200K+) is the band its largest call fell in: %s" % (
+            EXAMPLE_WINDOW, FULLEST[0].lower() + FULLEST[1:]), True),
     schema.STARTED_BY_DIM: Term("what began the window: " + ", ".join(schema.STARTS),
                                 "a compaction starts a new window in the same file; its starting"
                                 " context re-counts the system prompt"),
@@ -69,7 +71,7 @@ GLOSSARY: Dict[str, Term] = {
                            " rest), so changes outnumber calls", True),
     schema.CONTEXT_DELTA: Term(
         "context tokens booked to what put them in a window; summed, they equal the"
-        " windows' final sizes",
+        " windows' last sizes",
         "it is net: what a compaction or other shrink removed is not counted, so a window"
         " that grew to 700K and compacted to 70K reports 70K"),
     schema.SPEND: Term("a call's input tokens, each kind weighted by its price, as worked under the ✓",
@@ -77,7 +79,7 @@ GLOSSARY: Dict[str, Term] = {
                        " context times calls; it is never quoted in dollars", True),
     AVERAGE: Term(
         "what a call held (its context size), averaged over the calls in view",
-        "every context figure is a part of it: each change's tokens × calls held, over"
+        "a call is one request to the model; every context figure is a part of it: each change's tokens × calls held, over"
         " those calls, so a table's rows add up to it; not what a call added: every call re-reads"
         " its whole window, so long windows hold most calls; never summed across populations", True),
     schema.CONTEXT_HELD: Term(
@@ -147,18 +149,13 @@ GLOSSARY: Dict[str, Term] = {
     schema.SHRINK: Term("a window that got smaller between two calls (often, not always, a compaction)",
                         "counted against the average, but left out of growth and the percentages so"
                         " they stay positive: the = 100% row can top the average by what shrank", True,
-                        gloss="the window got smaller; left out of the percentages"),
+                        gloss="the window got smaller; = 100% + this = the average"),
     schema.SEVERAL: Term("several results or texts entered between two calls",
                          "the tokens are not split between them"),
     schema.LESS_THAN_REPLY: Term("the window grew by less than the previous call's reply",
                                  "rare; the whole change stays ambiguous"),
     schema.UNEXPLAINED: Term("the context grew with nothing recorded to explain it",
                              "declared so it is labelled should it appear"),
-    GROWTH: Term("what the windows added after their start: every change between two calls"
-                 " but a shrink. Its line names its largest part, a tool, then (of which) the"
-                 " largest command within that tool; '; top command' names a larger one elsewhere",
-                 "its share is of the = 100% row, starting context included, so it often"
-                 " looks small: it is the part a tool or command can cut"),
 }
 
 _KEYS = {printed: key for key, printed in PRINTED.items()}

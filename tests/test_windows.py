@@ -62,8 +62,8 @@ def test_the_population_line_counts_the_unpriced_compactions(tmp_path):
     root = fx.window_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root))
     assert code == 0, err
-    assert "\n      2 compactions unpriced: 1 started a window%s, 1 ended their file\n" % glossary.MARKER in out
-    assert "\nin view: %d windows, " % len(fx.W_FINALS) in out  # marked on the line above
+    assert "\n      2 compactions: 1 began a new window, 1 ended their file; summary calls unrecorded\n" in out
+    assert "\nin view: %d windows%s, " % (len(fx.W_FINALS), glossary.MARKER) in out  # marked where counted
     code, out, err = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path / "plain")))
     assert code == 0, err
     assert "compaction" not in sections_text(out, 0)  # none read: no line

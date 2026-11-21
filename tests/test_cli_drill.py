@@ -32,8 +32,8 @@ def test_a_drill_prints_a_table_that_has_only_a_residual_row(tmp_path):
     root = fx.cli_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "%s=%s" % (CAUSE, schema.STARTING_CONTEXT), "by", TOOL)
     assert code == 0, err
-    assert re.search(r"^%s\s+84,333\s+3\s+-  = %s 84,333$" % (re.escape(schema.residual_label(TOOL)), schema.STARTING_CONTEXT),
-                     out, re.M)  # all it holds: one part, named
+    assert re.search(r"^%s\s+84,333\s+3\s+-\n\n" % re.escape(schema.residual_label(TOOL)),
+                     out, re.M)  # one part, the whole row: no composite to show
     assert "; largest" not in fx.headline(out)
     assert re.search(r"^by %s\s+%s\s+%s$" % (TOOL, fx.printed(CONTEXT.metric), fx.count_column(CONTEXT.metric)),
                      out, re.M)  # no row has a share, so no share column
@@ -46,9 +46,9 @@ def test_a_drill_prints_the_whole_window_checks_with_their_mass(tmp_path):
     assert code == 0, err
     assert fx.headline(out) == ("%s: 214 of the 84,709-token average call, over 21 calls in 3 windows"
                                 % schema.TOOL_RESULT)
-    assert fx.checks(out).startswith("%s over 3 windows in view: " % checks.OK)  # whole windows, as by default
+    assert fx.checks(out).startswith("%s over 3 windows: " % checks.OK)  # whole windows, as by default
     worked = fx.worked(fx.run_cli("context", "--root", str(root), "%s=%s" % (CAUSE, schema.TOOL_RESULT), "-v")[1])
-    assert re.search(r"\n  tokens added 254,860 - tokens shrunk 300 += 254,560  ✓ same as the final window sizes\n",
+    assert re.search(r"\n  tokens added 254,860 - tokens shrunk 300 += 254,560  ✓ = the %s\n" % checks.LAST_SIZES,
                      worked), worked
     assert "\n  %d calls after their window's first = " % (3 * fx.INTERVALS) in worked
     assert tables.TOTAL_LABEL not in out  # no total row on a drill
@@ -60,7 +60,7 @@ def test_by_change_prints_the_checks_with_their_mass(tmp_path):
     root = fx.cli_corpus(tmp_path)
     code, out, err = fx.run_cli("context", "--root", str(root), "by", "change")
     assert code == 0, err
-    assert fx.checks(out).startswith("%s over 3 windows in view: " % checks.OK)
+    assert fx.checks(out).startswith("%s over 3 windows: " % checks.OK)
     worked = fx.worked(fx.run_cli("context", "--root", str(root), "by", "change", "-v")[1])
     assert re.search(r"\n  tokens added 254,860 - tokens shrunk 300 += 254,560  ✓ ", worked), worked
     assert "\n  %d calls after their window's first = " % (3 * fx.INTERVALS) in worked
@@ -80,7 +80,7 @@ def test_a_drill_headline_counts_the_windows_its_facts_come_from(tmp_path):
     assert code == 0, err
     assert fx.headline(out).endswith(", over 9 calls in 2 windows")
     assert "\nin view where %s=%s: 1 change in 1 of 2 windows*\n" % (CAUSE, schema.USER_TEXT) in out
-    assert "%s over 2 windows in view: " % checks.OK in out
+    assert "%s over 2 windows: " % checks.OK in out
     code, out, err = fx.run_cli("context", "--root", str(root),
                                 "%s=%s" % (CAUSE, schema.TOOL_RESULT))
     assert code == 0, err
@@ -123,12 +123,12 @@ def test_a_main_window_is_selected_by_its_window_value_alone(tmp_path):
                                 "%s=%s" % (schema.WINDOW_DIM, main))
     assert code == 0, err
     mean = tables.num(query.mean(query.select(facts, [(schema.WINDOW_DIM, main)]), fx.PEAK)[0])
-    assert fx.headline(out).startswith("%s%s %s, over 7 of 21 calls in 1 window where %s=%s; " % (
-        fx.total_line(CONTEXT.metric), mean, fx.unit(CONTEXT.metric), schema.WINDOW_DIM, main))
+    assert fx.headline(out).startswith("%s%s %s, over 7 of 21 calls in 1 window; " % (
+        fx.total_line(CONTEXT.metric), mean, fx.unit(CONTEXT.metric)))
     assert "\nin view where %s=%s: 1 window*, 11 changes*\n" % (schema.WINDOW_DIM, main) in out
     assert re.search(r"^%s\s+%s\s.*%s = mean call size$" % (tables.TOTAL_LABEL, mean, tables.OK_MARK), out, re.M)
     worked = fx.worked(fx.run_cli("context", "--root", str(root), "%s=%s" % (schema.WINDOW_DIM, main), "-v")[1])
-    assert re.search(r"\n  tokens added 1,620 - tokens shrunk 100 += %s  ✓ [^\n]+\n  6 calls after their" % (
+    assert re.search(r"\n  tokens added 1,620 - tokens shrunk 100 += %s  ✓ [^\n]+\n  the shrink row: [^\n]+ = -57\n  6 calls after their" % (
         format(fx.FINAL_OCCUPANCY, ",d")), worked), worked
     for view in cli.VIEWS:
         assert schema.WINDOW_DIM not in cli.VIEWS[view].tables
@@ -161,8 +161,9 @@ def test_the_in_view_line_names_every_pin_and_counts_what_they_keep(tmp_path):
     """The in-view line names every pin, window and drill, and counts what
     is in view: the whole windows, then under a drill the changes kept and
     the windows holding them; the read line is corpus-wide and names
-    neither. A window pin keeps fewer calls than were read, and the
-    headline says the average is over fewer calls (``FILTERED``)."""
+    neither, nor does the headline: a pin is named once. A window pin keeps
+    fewer calls than were read, and the headline says the average is over
+    fewer calls (``FILTERED``)."""
     root = fx.cli_corpus(tmp_path)
     window, drill = "%s=proj-a" % schema.PROJECT_DIM, "%s=%s" % (CAUSE, schema.TOOL_RESULT)
     code, out, err = fx.run_cli("context", "--root", str(root), window, drill)
@@ -177,10 +178,9 @@ def test_the_in_view_line_names_every_pin_and_counts_what_they_keep(tmp_path):
     assert fx.headline(out).startswith("%s: 214 of the " % schema.TOOL_RESULT)
     filtered = headline.FILTERED % (14, "21 calls")
     assert fx.headline(out).endswith(", over %s in 2 windows" % filtered)
-    assert ", over %s in 2 windows where %s" % (filtered, window) in fx.headline(unpinned)
+    assert ", over %s in 2 windows;" % filtered in fx.headline(unpinned)
     assert ", over 21 calls in " in fx.headline(fx.run_cli("context", "--root", str(root), drill)[1])  # all read
-    assert window not in fx.headline(out)  # a window pin narrows no headline count
-    assert window in fx.headline(unpinned)  # vacuity guard: the average names it
+    assert window not in fx.headline(out) and window not in fx.headline(unpinned)  # named once: in view
 
 
 def test_by_change_lists_leaves_with_their_dimensions_and_evidence(tmp_path):

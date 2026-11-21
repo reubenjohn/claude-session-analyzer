@@ -63,6 +63,7 @@ by peak         part of avg  windows  calls  avg call  share
 0-50K                   955        2     14     1,376    1.1%
 = 100%               84,766        3     21         -  shares' base: the rows above
 shrink*                 -57        -      -         -       -
+    the window got smaller; = 100% + this = the average
 = average call       84,709        3     21         -        ✓ = mean call size
 ```
 
@@ -73,7 +74,7 @@ shrink*                 -57        -      -         -       -
 ```
 by subagent    spend  calls  share
 agent-fake1      988      7    0.6%
-main         176,976     14   99.4%  = session_start 176,976
+main         176,976     14   99.4%
 = 100%       177,965     21  shares' base: the rows above
 ```
 

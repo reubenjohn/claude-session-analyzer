@@ -32,9 +32,10 @@ def test_table_limit_reports_hidden_rows_and_never_hides_residual_or_shrink():
                                                  schema.residual_label(DIM).split()[0], schema.SHRINK]
     assert re.match(r"\+2 more\s+40\s+2\s+40\.0%%  %s$" % re.escape(more), lines[2])  # what it cut, and how to see it
     assert re.match(r"%s\s+100\s+4  %s$" % (re.escape(tables.BASE_LABEL), re.escape(  # its base, named
-        tables.BASE_NOTE % schema.residual_label(DIM))), lines[3])
-    assert [l.split()[0] for l in tables.table(table, M, limit=3)[1:]] == [
-        "a", "b", "c", tables.BASE_LABEL.split()[0], schema.residual_label(DIM).split()[0], schema.SHRINK]
+        tables.BASE_NOTE)), lines[3])
+    for limit in (2, 3):  # a fold of one row costs its line: the row prints instead
+        assert [l.split()[0] for l in tables.table(table, M, limit=limit)[1:]] == [
+            "a", "b", "c", tables.BASE_LABEL.split()[0], schema.residual_label(DIM).split()[0], schema.SHRINK]
     for dim, (meaning, cases) in schema.RESIDUAL_NOTES.items():  # -v says each
         assert all(
             text in schema.residual_cases(dim) for text, _ in cases)
@@ -193,14 +194,6 @@ def test_the_glossary_states_the_measured_conditions():
     assert "compaction" in meaning(schema.SHRINK) and "not always" in meaning(schema.SHRINK)
 
 
-def test_a_long_label_prints_whole_and_widens_its_column():
-    """A label pins its row as printed, so it is never cut."""
-    long = "proj/" + "x" * 120 + "/sub.jsonl"
-    rows = [query.Row(long, 60, 2, query.REGULAR), query.Row("short", 30, 1, query.REGULAR)]
-    lines = tables.table(query.Table(schema.WINDOW_DIM, rows, 90), M, limit=3)
-    assert lines[1].split()[0] == long and lines[2].startswith("short" + " " * (len(long) - 5) + "  ")
-
-
 def test_leaves_are_ordered_by_magnitude_so_a_large_shrink_leads():
     def leaf(cause, delta, line):
         return schema.fact(schema.INCREMENT, {schema.CAUSE_DIM: cause}, {fx.DELTA: delta},
@@ -228,17 +221,19 @@ def test_a_leaf_and_a_candidate_without_a_uuid_print_their_line():
 def test_a_catch_all_names_its_two_largest_parts_then_folds_the_rest():
     """D-TWO-PARTS: whenever a catch-all has two or more parts, the two
     largest print by name, however short the line; the rest fold into one
-    ``N more`` term carrying their sum, and the pin under the row prints only
-    when something folded."""
+    ``N more`` term carrying their sum (never one part alone: it is named),
+    and the pin under the row prints only when something folded."""
     parts = [("p%d" % i, 1000.0 * (6 - i)) for i in range(6)]
-    for n in range(1, len(parts) + 1):
+    for n in range(1, len(parts) + 1):  # never one part folded: it costs what naming it does
         text = tables.parts_text(parts[:n])
         named = re.findall(r"(p\d) ", text)
-        assert named == [p for p, _ in parts[:min(n, 2)]], text
-        assert bool(tables.FOLDED.search(text)) == (n > 2), text
-        if n > 2:
+        assert named == [p for p, _ in parts[:n if n <= 3 else 2]], text
+        assert bool(tables.FOLDED.search(text)) == (n > 3), text
+        if n > 3:
             assert text.endswith("%d more %s" % (n - 2, tables.num(sum(m for _, m in parts[2:n])))), text
     rows = [query.Row("a", 50, 1, query.REGULAR), query.Row(None, 50, 3, query.RESIDUAL)]
-    for n, pinned in ((2, False), (3, True)):  # vacuity: both arms
+    for n, pinned in ((3, False), (4, True)):  # vacuity: both arms
         lines = tables.table(query.Table(DIM, rows, 50), M, limit=1, parts=parts[:n], pin="PIN")
-        assert ("    PIN" in lines) == pinned, lines
+        assert ("    %sPIN" % tables.EVERY_PART in lines) == pinned, lines
+        under = lines.index(next(l for l in lines if l.startswith(schema.residual_label(DIM)))) + 1
+        assert lines[under] == "    " + tables.parts_text(parts[:n])  # one layout: its parts under the row

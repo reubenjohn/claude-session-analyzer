@@ -11,7 +11,7 @@ from .query import Selection
 from .schema import Fact
 from .tables import at, count, num, pct
 
-Names = Optional[Dict[str, str]]  # a subagent id -> its printed label (``tables.subagent_names``)
+Names = Optional[Dict[str, str]]  # a subagent id -> its printed label (``cli.subagent_names``)
 
 
 def open_dims(sel: Selection, dims: Tuple[str, ...], carrier: str) -> List[str]:

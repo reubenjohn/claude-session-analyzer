@@ -66,11 +66,12 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                 shown.append((grouped, counts))
                 if any(r.kind == query.RESIDUAL for r in grouped.rows):
                     catch_alls.append(dim)
+                total = _total(view, sel) if dim == schema.CAUSE_DIM or by else None
                 body += tables.table(
-                    grouped, view.metric, None if by else LIMIT,
-                    total=_total(view, sel) if dim == schema.CAUSE_DIM or by else None, names=names,
+                    grouped, view.metric, None if by else LIMIT, total=total, names=names,
                     counts=counts, more=inv.command(by=dim), parts=notes.parts(sel, dim, view.metric),
-                    glosses=GLOSSES if dim == schema.CAUSE_DIM else None,
+                    glosses=GLOSSES if dim == schema.CAUSE_DIM else {  # shrink's, above its = average call
+                        schema.SHRINK: GLOSSES[schema.SHRINK]} if total else None,
                     pin=inv.command(add=[(dim, schema.residual_label(dim))]),
                     base_parts=notes.base_parts(sel, dim, view.metric)) + (
                     [WHOLE_WINDOWS] if counts and sel.drill else []) + [""]
@@ -198,21 +199,21 @@ def population(view: View, sel: Selection, loaded: Corpus, since_default: bool =
     since = ("of any age" if loaded.since_days is None else "modified in the last %gd%s"
              % (loaded.since_days, " (default)" if since_default else ""))
     marks = windows.compactions(loaded)
-    compacted = ["      %s unpriced: %s started a window, %s ended their file"
-                 % (count(sum(marks.values()), "compaction"), num(marks["started"]), num(marks["ended"]))
-                 ] if marks else []
+    compacted = [style.tag(line, "", values=((0, len(line)),)) for line in [  # no term's first *: the in-view line's
+        "      %s: %s began a new window, %s ended their file; summary calls unrecorded"
+        % (count(sum(marks.values()), "compaction"), num(marks["started"]), num(marks["ended"]))] if marks]
     plural = schema.PLURAL[carrier]
     head = "read: %s %s under " % (count(len(loaded.files), "file"), since.replace("modified in the", "from the")
                                    if loaded.since_days is not None else since)
     callless = len({f.name for f in loaded.files} - {f.window.file for f in forest})  # read, but no window
     cut = [text for n, text in ((loaded.skipped_lines, count(loaded.skipped_lines, "line") + " skipped"),
-                                (loaded.duplicate_records, count(loaded.duplicate_records, "duplicate")),
+                                (loaded.duplicate_records, count(loaded.duplicate_records, "repeat") + " skipped"),
                                 (callless, "%s with no call" % num(callless))) if n]
     root = tables.tilde(loaded.root)  # a value: a directory named like a term is not the term
     tail = root + ("; " + ", ".join(cut) if cut else "")  # what the read skipped, said when there is any
     if len(head + tail) > tables.WIDTH:  # a long root on its own line, whole, so it opens as printed
         read = [head.rstrip()] + [style.tag(part, "", values=((2, 2 + len(root)),))
-                                  for part in leaves.broken("  " + root)] + ["  " + ", ".join(cut)] * bool(cut)
+                                  for part in tables.broken("  " + root)] + ["  " + ", ".join(cut)] * bool(cut)
     else:
         read = [style.tag(head + tail, "", values=((len(head), len(head) + len(root)),))]
     orphaned = [" " * (len(KEPT) + 2) + "%s whose %s: %s" % (count(n, schema.FORK), why[n > 1], ORPHAN[n > 1])

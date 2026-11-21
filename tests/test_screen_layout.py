@@ -1,0 +1,117 @@
+"""Layout invariants found by a blind newcomer on a real corpus (round 1):
+a long value keeps the 100-column budget and stays whole (UX_PRINCIPLES
+2, 1), a figure's population is the view's (3), a pin is named once (2),
+a window names its subagent (3), the ways deeper align (2) and the next
+step is the most prominent command (2). Corpora and helpers are
+``test_screen_budgets``'s."""
+import re
+
+import pytest
+
+import fixtures as fx
+from sa import checks, glossary, grammar, headline, notes, query, schema, style, tables
+from test_screen_budgets import (CONTEXT, FOOTER, PROG, SCREENS, SPEND, at, homes, ok,  # noqa: F401
+                                 parsed_tables)
+
+M = fx.DELTA  # the increment metric
+
+
+@pytest.mark.parametrize("size", [85, 130])
+def test_a_long_label_prints_whole_on_its_own_line_and_every_line_fits(size):
+    """A label pins its row as printed, so it is never cut: one too long for
+    its figures beside it prints whole on its own line (one past the line
+    budget broken after a ``-``), its figures under it, aligned with the
+    other rows'; every line within the budget (a real project name did not)."""
+    long = "-tmp-" + "-".join(["seg%02d" % i for i in range(size // 6)])
+    rows = [query.Row(long, 60, 2, query.REGULAR), query.Row("short", 30, 1, query.REGULAR)]
+    lines = tables.table(query.Table(schema.PROJECT_DIM, rows, 90), M, limit=3)
+    assert len(long) + 30 > tables.WIDTH  # vacuity guard: it cannot share a line with its figures
+    assert all(len(line) <= tables.WIDTH for line in lines), [l for l in lines if len(l) > tables.WIDTH]
+    i = next(i for i, l in enumerate(lines) if l.startswith(long[:20]))
+    parts = [lines[i]] + [l[2:] for l in lines[i + 1:] if l.startswith("  ") and not l.strip()[0].isdigit()]
+    assert "".join(parts) == long  # whole, as typed
+    figures, below = lines[i + len(parts)], lines[i + len(parts) + 1]
+    assert figures.split() == ["60", "2", "66.7%"] and figures.startswith(" ")  # its row, under it
+    assert figures.index("60") == below.index("30")  # aligned with the next row's
+
+
+def _share(line):
+    return re.search(r"(\d+\.\d)%", line).group(1)
+
+
+def test_the_untraced_warning_is_the_views_own_share(homes):
+    """Every figure names its population: under a filter, the ``!`` line's
+    share of growth is the view's (the cause table's ambiguous row, with no
+    starting context in view), not the whole windows'."""
+    home = homes["realistic"]
+    pin = "%s=Bash" % schema.TOOL_DIM
+    pinned, whole = ok(home, CONTEXT, pin), ok(home, CONTEXT)
+    warned = [l for l in pinned.splitlines() if l.lstrip().startswith("! ")]
+    assert warned and headline.UNTRACED in warned[0], pinned  # vacuity guard: the trigger fires
+    row = re.search(r"^%s\*?\s.*$" % schema.AMBIGUOUS, pinned, re.M).group(0)
+    assert _share(warned[0]) == _share(row)
+    unpinned = [l for l in whole.splitlines() if l.lstrip().startswith("! ")]
+    assert unpinned and _share(unpinned[0]) != _share(warned[0])  # vacuity guard: the scope matters
+
+
+@pytest.mark.parametrize("view,pin", [(CONTEXT, "%s=%s" % (schema.SUBAGENT_DIM, schema.residual_label(
+    schema.SUBAGENT_DIM))), (SPEND, "%s=%s" % (schema.SUBAGENT_DIM, schema.residual_label(schema.SUBAGENT_DIM)))])
+def test_a_filter_is_named_once_on_the_in_view_line(homes, view, pin):
+    out = ok(homes["realistic"], view, pin)
+    named = [l for l in out.splitlines() if pin in l and PROG not in l]
+    assert len(named) == 1 and named[0].startswith("in view where " + pin), named
+
+
+def test_a_subagent_window_names_its_subagent_on_its_header(homes):
+    """by change: a window's header names every window dimension a pin
+    would take, the subagent too, so a row is recomputable from the screen."""
+    out = ok(homes["realistic"], CONTEXT, grammar.BY, grammar.FACTS[CONTEXT])
+    heads = [l for l in out.splitlines() if l.startswith("  %s=" % schema.WINDOW_DIM)
+             or re.search(r"\.jsonl  %s=" % schema.WINDOW_DIM, l)]
+    subagents = [h for h in heads if "%s=" % schema.SUBAGENT_DIM in h]
+    assert subagents and len(subagents) < len(heads), heads  # vacuity guard: some do, a main window does not
+
+
+def _pointers(out):
+    """The ways deeper: a command that pastes and runs, then two spaces and
+    its gloss, when the gloss shares its line."""
+    return [l for l in out.splitlines() if l.startswith(PROG) and (
+        FOOTER.search(l) or notes.ALSO in l)]
+
+
+LIST = (CONTEXT, grammar.BY, "%s,%s" % (schema.PEAK_DIM, schema.PROJECT_DIM))  # a long -v pointer
+
+
+@pytest.mark.parametrize("corpus,args", [s for s in SCREENS if s[0] in ("fixture", "realistic")] + [
+    ("realistic", LIST)], ids=lambda x: x if isinstance(x, str) else " ".join(x))
+def test_the_ways_deeper_glosses_align_or_go_under(homes, corpus, args):
+    home, words = at(homes, corpus, args)
+    beside = [l for l in _pointers(ok(home, *words)) if re.search(r"\S  +(how|%s)" % notes.ALSO, l)]
+    columns = {re.search(r"\S  +(?=(how|%s))" % notes.ALSO, l).end() for l in beside}
+    assert len(columns) <= 1, beside
+    if args == (CONTEXT,):
+        assert len(beside) == 2, beside  # vacuity guard: two glosses beside their commands, aligned
+
+
+def test_the_next_step_is_bold_and_the_warning_never_faint(homes):
+    """The call to action is the screen's most prominent command; a ``!``
+    line is no fainter than the ✓; a pointer's gloss is not painted as
+    the command it follows (only what pastes and runs is cyan)."""
+    out = ok(homes["realistic"], CONTEXT, "--color", style.ALWAYS)
+    lines = out.splitlines()
+    nxt = next(l for l in lines if style.plain(l).startswith("→ next: "))
+    assert nxt.startswith("\033[%sm" % style.BOLD[0]) and "\033[%sm%s" % (style.COMMAND[0], PROG) in nxt
+    warn = next(l for l in lines if style.plain(l).lstrip().startswith("! "))
+    assert not warn.startswith("\033[%sm" % style.FAINT[0])
+    also = next(l for l in lines if notes.ALSO in style.plain(l) and PROG in l)
+    command = style.plain(also).split("  ")[0]
+    assert "\033[%sm%s\033[%sm  %s" % (style.COMMAND[0], command, style.COMMAND[1], notes.ALSO) in also
+
+
+def test_a_check_line_says_one_population(homes):
+    """``in view`` means one thing: the ✓ line counts the whole windows the
+    average is over, under a filter too, with no ``in view`` of its own."""
+    pinned = ok(homes["realistic"], CONTEXT, "%s=Bash" % schema.TOOL_DIM)
+    tick = next(l for l in pinned.splitlines() if l.startswith(checks.OK))
+    windows = re.search(r"over [\d,]+ calls in ([\d,]+) windows", fx.headline(pinned)).group(1)
+    assert "in view" not in tick and tick.startswith("%s over %s windows: " % (checks.OK, windows))

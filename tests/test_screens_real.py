@@ -8,7 +8,7 @@ import re
 import shlex
 
 import fixtures as fx
-from sa import checks, glossary, grammar, render, schema
+from sa import checks, glossary, grammar, render, schema, tables
 from test_screen_budgets import (CONTEXT, ERROR_LINES, MORE, PROG, SPEND, homes, ok, parsed_tables,  # noqa: F401
                                  runs, sa, suggested)
 
@@ -77,7 +77,7 @@ def test_the_checks_say_what_is_checked_and_material_uncertainty_its_own(homes):
     for corpus in ("fixture", "realistic", "wide"):
         out = ok(homes[corpus], CONTEXT)
         last = fx.closing(out)
-        assert last[0].startswith(checks.OK) and "average call" in last[0] and "window sizes" in last[0]
+        assert last[0].startswith(checks.OK) and "average call" in last[0] and "last size" in last[0]
         row = re.search(r"^%s\*?\s+([\d,]+)\s" % schema.AMBIGUOUS, out, re.M)
         grown = float(re.search(r"^  %s[^\d]*([\d,]+)" % glossary.GROWTH, out, re.M).group(1).replace(",", ""))
         share = float(row.group(1).replace(",", "")) / grown if row else 0
@@ -130,7 +130,7 @@ def test_a_catch_all_whose_parts_fold_names_the_pin_that_lists_them(homes):
     for i in folded:
         row = lines[i - 1] if lines[i].startswith("    = ") else lines[i]  # parts on the row, or under it
         dim = next(d for d in schema.DIMENSIONS if row.startswith(schema.residual_label(d) + " "))
-        command = lines[i + 1].strip()
+        command = lines[i + 1].strip()[len(tables.EVERY_PART):]
         assert command == grammar.run(CONTEXT, "%s=%s" % (dim, schema.residual_label(dim))), (lines[i], command)
         causes = dict(parsed_tables(runs(home, command)[1]))[schema.CAUSE_DIM]
         assert len(causes) >= int(re.search(r" (\d+) more ", lines[i]).group(1)) + 1, causes

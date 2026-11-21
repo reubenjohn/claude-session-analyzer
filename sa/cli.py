@@ -32,11 +32,12 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from . import corpus, glossary, grammar, query, render, schema, style, tables, walk
 from .grammar import UsageError
 from .render import View
+from .schema import Fact
 from .tables import WIDTH
 
 PROG = glossary.PROG
@@ -163,6 +164,33 @@ def tools(view: View, sel: query.Selection) -> List[str]:
             if r.kind == query.REGULAR]
 
 
+def subagent_names(loaded_types: Dict[str, str], facts: Iterable[Fact]) -> Dict[str, str]:
+    """Each subagent id whose file's type ``loaded_types`` records (by file
+    name, ``corpus.agent_type``), as ``<type> <first 8 of its id>``, unless
+    that label would name two ids: those keep their whole id. Display and
+    pins only: the id stays the dimension's value."""
+    named = {f.dims[schema.SUBAGENT_DIM]: loaded_types[f.locator.file] for f in facts
+             if schema.SUBAGENT_DIM in f.dims and f.locator.file in loaded_types}
+    named = {i: "%s %s" % (kind, i[:8]) for i, kind in named.items()}
+    seen: Dict[str, int] = {}
+    for label in named.values():
+        seen[label] = seen.get(label, 0) + 1
+    return {i: label for i, label in named.items() if seen[label] == 1}
+
+
+UUID = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+
+
+def session_names(facts: Iterable[Fact]) -> Dict[str, str]:
+    """Each uuid session id as its first 8 hex, like a subagent's and a
+    window's (UX_PRINCIPLES 1: one identity style), unless those 8 name
+    two sessions: those keep their whole id. ``cli.resolve`` reads
+    either back, and any unique prefix."""
+    ids = {f.dims[schema.SESSION_DIM] for f in facts if schema.SESSION_DIM in f.dims}
+    short = [i[:8] for i in ids if UUID.match(i)]
+    return {i: i[:8] for i in ids if UUID.match(i) and short.count(i[:8]) == 1}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     try:
         args = grammar.parse(sys.argv[1:] if argv is None else argv)
@@ -184,7 +212,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("\033[K", end="", file=sys.stderr, flush=True)
     try:
         forest = walk.forest(loaded)
-        names = dict(tables.subagent_names(loaded.agent_types, forest), **tables.session_names(forest))
+        names = dict(subagent_names(loaded.agent_types, forest), **session_names(forest))
         where, printed = [], []
         for dim, text in args.pins:
             present = query.values(forest, dim, view.metric)
