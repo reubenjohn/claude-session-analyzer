@@ -3,6 +3,7 @@ import os
 import shutil
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,15 @@ os.environ.pop("SA_NO_CACHE", None)
 
 @pytest.fixture(scope="session")
 def homes(tmp_path_factory):
-    """The screen matrix's corpora, built once a session (``test_screen_budgets``)."""
-    from test_screen_budgets import build_homes
-    return build_homes(tmp_path_factory)
+    """The screen matrix's corpora, built once a session, and its screens
+    run side by side into ``sa``'s cache, each once (``test_screen_budgets``)."""
+    import test_screen_budgets as budgets
+    built = budgets.build_homes(tmp_path_factory)
+
+    def run(screen):
+        home, words = budgets.at(built, *screen)
+        return budgets.sa(home, *words)
+
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        list(pool.map(run, budgets.SCREENS))
+    return built
