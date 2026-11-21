@@ -235,8 +235,6 @@ def test_every_line_fits_and_every_suggested_command_runs(homes, corpus, args):
     assert out.strip()  # vacuity guard
     wide = [line for line in out.splitlines() if len(line) > grammar.WIDTH]
     assert not wide, wide
-    broken = [line for line in out.splitlines() if line.endswith(" \\")]  # a command no line holds whole
-    assert not broken or corpus == LONG, broken
     for command in suggested(fx.joined(out)):
         assert runs(home, command)[0] == 0, command
 
@@ -252,7 +250,7 @@ def test_the_screens_do_suggest_commands(homes):
         broken |= {corpus for line in out.splitlines() if line.endswith(" \\")}
     assert any(grammar.BY in shlex.split(c) for c in found) and any(
         grammar.BY not in shlex.split(c) for c in found), found
-    assert broken == {LONG}  # the matrix holds a command no line holds whole: the rule above is tested
+    assert broken == {LONG}  # a command breaks only where no line holds it whole: a long --root
 
 
 def test_no_line_prints_whatever_is_asked(homes):
