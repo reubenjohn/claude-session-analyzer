@@ -71,7 +71,8 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
                     total=_total(view, sel) if dim == schema.CAUSE_DIM or by else None, names=names,
                     counts=counts, more=inv.command(by=dim), parts=_parts(sel, dim, view.metric),
                     glosses=GLOSSES if dim == schema.CAUSE_DIM else None,
-                    pin=inv.command(add=[(dim, schema.residual_label(dim))])) + (
+                    pin=inv.command(add=[(dim, schema.residual_label(dim))]),
+                    base_parts=base_parts(sel, dim, view.metric)) + (
                     [WHOLE_WINDOWS] if counts and sel.drill else []) + [""]
         ways = notes.also_by(sel, view, spec.carrier, printed, inv)
     # the glosses beside their commands align; one that goes under its command sets no column
@@ -103,6 +104,31 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
 
 # A cause's gloss beside its row, where the line has room: never a synonym (UX_PRINCIPLES 2).
 GLOSSES = {c: glossary.GLOSSARY[c].gloss for c in schema.CAUSES if glossary.GLOSSARY[c].gloss}
+
+
+TRACED = "%s traced to one %s"  # an ambiguous part of a table that names it a value: every candidate shared one
+
+
+def base_parts(sel: Selection, dim: str, metric: str) -> List[Tuple[str, float]]:
+    """The ``= 100%`` row's parts by cause, wherever it would read as one
+    cause's figure and is not: in a table of a dimension only some causes
+    carry (``tool``, ``command``), when its base holds more than one cause,
+    or less of one than the cause table's row (by tool holds the ambiguous
+    traced to one tool, D-AMBIGUOUS-TOOL: tool_result 49,798 there, 60,664
+    here). None when it is every cause's, as a window dimension's is, or
+    exactly one cause's row (by reason: the ambiguous)."""
+    carrier = schema.metric(metric).carrier
+    if (dim == schema.CAUSE_DIM or dim in schema.WINDOW_DIMENSIONS
+            or schema.CAUSE_DIM not in schema.KIND_DIMENSIONS[carrier]):
+        return []
+    rows = lambda facts: {r.value: r.mass for r in query.group(facts, schema.CAUSE_DIM, metric, sel.calls).rows
+                          if r.kind == query.REGULAR}
+    whole = rows(sel.facts)
+    parts = rows([f for f in sel.facts if f.dims.get(dim) is not None])
+    if len(parts) < 2 and all(abs(m - whole.get(c, 0)) < 0.5 for c, m in parts.items()):
+        return []
+    return [(TRACED % (c, dim) if c == schema.AMBIGUOUS else c, m)
+            for c, m in sorted(parts.items(), key=lambda p: -p[1])]
 
 
 def _parts(sel: Selection, dim: str, metric: str) -> List[Tuple[str, float]]:
@@ -202,10 +228,11 @@ def population(view: View, sel: Selection, loaded: Corpus, since_default: bool =
     window and the root; then what it skipped or set aside, corpus-wide,
     and the files with no call, so no window; a long root on its own line,
     those on the next), and what the window pins kept: the windows and the
-    facts of the view's carrier. Under them, when there are any, the
+    facts of the view's carrier; under a drill, every pin, and the changes
+    they keep in the windows that hold them, of the whole windows whose
+    calls the average is over. Under them, when there are any, the
     compactions read (unpriced) and the forks in view that inherited
-    nothing, a line per reason (``query.orphan_forks``). A drill pin is
-    named on the headline, the one line that counts what it narrows."""
+    nothing, a line per reason (``query.orphan_forks``)."""
     carrier, _window = schema.metric(view.metric).carrier, schema.WINDOW_DIM
     since = ("of any age" if loaded.since_days is None else "modified in the last %gd%s"
              % (loaded.since_days, " (default)" if since_default else ""))
@@ -229,7 +256,15 @@ def population(view: View, sel: Selection, loaded: Corpus, since_default: bool =
         read = [style.tag(head + tail, "", values=((len(head), len(head) + len(root)),))]
     orphaned = [" " * (len(KEPT) + 2) + "%s whose %s: %s" % (count(n, schema.FORK), why[n > 1], ORPHAN[n > 1])
                 for n, why in zip(query.orphan_forks(sel.window_facts, forest), ORPHANED) if n]
-    return read + compacted + [
-            "%s%s: %s, %s"
-            % (KEPT, headline.pins(sel.window_where, names), count(sel.n_windows, _window),
-               count(sum(f.kind == carrier for f in sel.window_facts), plural[:-1], plural))] + orphaned
+    if sel.drill:  # every pin named, and what they keep: the changes, in the windows that hold them
+        shown = query.window_count(sel.facts)
+        kept = "%s in %s" % (count(sum(f.kind == carrier for f in sel.facts), plural[:-1], plural),
+                             count(sel.n_windows, _window) if shown == sel.n_windows
+                             else "%s of %s" % (num(shown), count(sel.n_windows, _window)))
+    else:
+        kept = "%s, %s" % (count(sel.n_windows, _window),
+                           count(sum(f.kind == carrier for f in sel.window_facts), plural[:-1], plural))
+    head = "%s%s:" % (KEPT, headline.pins(sel.where, names))
+    lines = [head + " " + kept] if len(head) + 1 + len(kept) <= tables.WIDTH else [  # long pins: what they keep under
+        head, " " * (len(KEPT) + 2) + kept]
+    return read + compacted + lines + orphaned

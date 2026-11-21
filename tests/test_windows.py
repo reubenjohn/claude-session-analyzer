@@ -8,7 +8,7 @@ import re
 import time
 
 import fixtures as fx
-from sa import checks, corpus, glossary, grammar, query, reconciliation, schema, tables, walk, windows
+from sa import checks, corpus, glossary, grammar, headline, query, reconciliation, schema, tables, walk, windows
 from sa.schema import CALL, INCREMENT, WindowKey
 
 CAUSE = schema.CAUSE_DIM
@@ -214,7 +214,10 @@ def test_no_peak_is_summed_across_the_segments_of_one_file(tmp_path):
     assert code == 0, err
     (average,) = fx.average(out)  # over the session's calls, never a sum of their peaks
     mean, calls = query.mean(query.select(facts, [(schema.SESSION_DIM, "sess-0101")]), fx.PEAK)
-    assert average.startswith("%s%s %s, over %d calls" % (fx.AVERAGE, tables.num(mean), fx.unit(fx.PEAK), calls))
+    every = sum(f.kind == CALL for f in facts)
+    assert calls < every  # vacuity guard: the pin keeps fewer calls than were read, and says so
+    assert average.startswith("%s%s %s, over %s" % (fx.AVERAGE, tables.num(mean), fx.unit(fx.PEAK),
+                                                    headline.FILTERED % (calls, tables.count(every, "call"))))
     for key, peak in peaks.items():  # each window's band is its own largest call's
         assert {f.dims[schema.PEAK_DIM] for f in mine if f.window == key} == {schema.band(peak)}
 

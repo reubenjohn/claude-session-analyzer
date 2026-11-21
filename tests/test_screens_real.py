@@ -164,3 +164,48 @@ def test_every_screen_closes_with_its_checks_and_a_change_prints_its_pins(homes)
         rows = [l for l in out.splitlines() if fx.LEAF.match(l)]
         assert rows and all(re.search(r":\d+\s+(\S+=\S+( |$))+$", l) for l in rows if "=" in l), rows
         assert not any(re.search(r"\s-(\s|$)", l.split(":")[-1]) for l in rows), rows
+
+
+def _figures(out):
+    """Each table's rows as {label: (first figure, note)}, a note wrapped
+    under its row joined to it."""
+    found = {}
+    for section in fx.sections(out):
+        m = re.match(r"^%s (\w+)  " % grammar.BY, section[0]) if section else None
+        if not m or m.group(1) not in schema.DIMENSIONS:
+            continue
+        rows, last = {}, None
+        for line in section[1:]:
+            cells = re.split(r"\s{2,}", line.strip())
+            if line.startswith(" ") and last:
+                rows[last] = (rows[last][0], (rows[last][1] + " " + line.strip()).strip())
+            elif len(cells) > 1 and re.match(r"^-?[\d,]+$", cells[1]):
+                last = cells[0].rstrip(glossary.MARKER)
+                note = cells[-1] if not re.match(r"^(-?[\d,.]+%?|-)$", cells[-1]) else ""
+                rows[last] = (int(cells[1].replace(",", "")), note)
+        found[m.group(1)] = rows
+    return found
+
+
+def test_a_base_that_looks_like_a_cause_row_says_what_it_holds(homes):
+    """P3: figures that look like the same quantity match, or the screen
+    says why on the row. A table of a dimension only some causes carry
+    (by tool) prints its ``= 100%`` beside the cause table's rows; when it
+    is none of them (it holds the ambiguous traced to one tool,
+    D-AMBIGUOUS-TOOL), it lists its parts by cause, adding up to it."""
+    from sa import tables
+    said = 0
+    for args in ((CONTEXT,), (CONTEXT, "%s=Bash" % schema.TOOL_DIM)):
+        shown = _figures(ok(homes["realistic"], *args))
+        causes = {figure for figure, _ in shown[schema.CAUSE_DIM].values()}  # every row, its = 100% too
+        for dim, rows in shown.items():
+            if dim == schema.CAUSE_DIM or dim in schema.WINDOW_DIMENSIONS:
+                continue
+            base, note = rows[tables.BASE_LABEL]
+            if base in causes:
+                continue  # the same figure as a cause row: nothing to say
+            parts = re.findall(r"(?:%s)(?: traced to one %s)? ([\d,]+)" % ("|".join(schema.CAUSES), dim), note)
+            assert parts, (args, dim, note)
+            assert abs(sum(int(p.replace(",", "")) for p in parts) - base) <= len(parts), (args, dim, note)
+            said += 1
+    assert said >= 2  # vacuity guard: by tool and by command each differ from every cause row

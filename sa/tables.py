@@ -24,6 +24,7 @@ BASE_LABEL = "= 100%"  # the row every share is of
 TOTAL_LABEL = "= average call"  # the row a whole-window cause table closes with: its rows add up to it
 OK_MARK, BAD_MARK = "✓", "✗"
 HOME_NOTE = "~: your home; a project is its directory, every character but a letter or digit as -"
+SUM = "= "  # a composite row's parts, after it
 BASE_NOTE = "shares' base: the rows above, not the %s row"  # beside a base its catch-all is out of
 
 
@@ -144,7 +145,8 @@ def command_lines(lead: str, command: str, indent: str = "    ") -> List[str]:
 def table(grouped: query.Table, metric: str, limit: Optional[int], total: Optional[str] = None,
           names: Optional[Dict[str, str]] = None, counts: Optional[Counts] = None,
           more: str = "", parts: Sequence[Tuple[str, float]] = (),
-          glosses: Optional[Dict[str, str]] = None, pin: str = "") -> List[str]:
+          glosses: Optional[Dict[str, str]] = None, pin: str = "",
+          base_parts: Sequence[Tuple[str, float]] = ()) -> List[str]:
     """The top ``limit`` regular rows (every one when None, and in the
     cause table), the rest as ``+N more`` ending with ``more``, the command
     that prints them all; the ``= 100%`` row, the base every share is of;
@@ -156,7 +158,10 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
     (``-`` on a signed row, a mean's never summed). ``glosses`` print
     beside a row's value where the line has room. ``pin``, the command
     that pins the catch-all row, prints under it when its parts fold: that
-    screen lists each part (UX_PRINCIPLES 2, 3). A catch-all that is a
+    screen lists each part (UX_PRINCIPLES 2, 3). ``base_parts``, given
+    when the ``= 100%`` row would look like a figure it is not (by tool's
+    beside the cause table's ``tool_result``), print as its note in their
+    place: ``= tool_result N + ambiguous traced to one tool M``. A catch-all that is a
     population (``main``) is in the base: it prints above it, with its share."""
     heading = title(grouped.dim)
     regular = [r for r in grouped.rows if r.kind == query.REGULAR]
@@ -211,6 +216,8 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
             note = parts_text(parts)
         elif i == values and hidden:
             note = more
+        elif r.kind == BASE_LABEL and base_parts:
+            note = SUM + " + ".join("%s %s" % (what, num(mass)) for what, mass in base_parts)
         elif r.kind == BASE_LABEL:
             note = BASE_NOTE % schema.residual_label(grouped.dim) if any(
                 h.kind == query.RESIDUAL and not within for h in grouped.rows) else BASE_NOTE.split(", not")[0]

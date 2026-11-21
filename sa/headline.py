@@ -38,7 +38,8 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
     parent (``copied``)."""
     spec = schema.metric(view.metric)
     per_call = spec.aggregation == schema.PER_CALL
-    line = level(sel, spec, names) if per_call else _total_line(view, sel, spec, names)
+    read = sum(f.kind == schema.CALL for f in forest)
+    line = level(sel, spec, names, read) if per_call else _total_line(view, sel, spec, names)
     carried = [f for f in sel.facts if f.kind == spec.carrier]
     added = sel.total - query.total([f for f in carried if f.dims.get(schema.CAUSE_DIM) == schema.SHRINK],
                                     view.metric, sel.calls)
@@ -65,23 +66,22 @@ LARGEST = "largest: "  # the growth's largest part, walked down the levers: a pa
 WITHIN = ", of which "  # the walk's next step: the largest row within the one before
 
 
-def level(sel: Selection, spec: schema.Metric, names: Names = None) -> str:
+def level(sel: Selection, spec: schema.Metric, names: Names = None, read: Optional[int] = None) -> str:
     """``average context per call* N tokens, over C calls in W windows``:
-    the calls of the whole windows in view, named with their window pins.
-    Under a drill pin the figure is a part of that average, never called
-    the average: ``Bash:cat: 214 of the 84,709-token average call · 3
-    changes in 1 window, 21 calls`` (D-PER-CALL)."""
-    windows = count(sel.n_windows, "window") + pins(sel.window_where, names)
+    the calls of the whole windows in view, named with their window pins;
+    when those pins kept fewer than the ``read`` calls, ``C of R calls``:
+    a part can rise as its population shrinks, and the screen says so. Under a drill pin the figure is a part of that average, never
+    called the average: ``Bash:cat: 214 of the 84,709-token average call,
+    over 21 calls in 3 windows`` (D-PER-CALL); the in-view line counts
+    its changes (``render.population``)."""
+    calls = (FILTERED % (num(sel.calls or 0), count(read, "call")) if read and read > (sel.calls or 0)
+             else count(sel.calls, "call"))
     if sel.drill:
         mean = query.mean(sel.window_facts, schema.CONTEXT_TOKENS)[0]
-        changes = sum(f.kind == spec.carrier for f in sel.facts)
         named = [(d, v) for d, v in sel.drill if not (d == schema.TOOL_DIM and schema.COMMAND_DIM in dict(sel.drill))]
-        shown = query.window_count(sel.facts)
-        line = "%s: %s of the %s-token average call, over %s in %s\n  from %s in %s" % (
+        line = "%s: %s of the %s-token average call, over %s in %s" % (
             ", ".join(tables.value(d, v, names) if v is not None else schema.residual_label(d) for d, v in named),
-            num(sel.total), num(mean), count(sel.calls, "call"), count(sel.n_windows, "window"),
-            count(changes, schema.PLURAL[spec.carrier][:-1], schema.PLURAL[spec.carrier]),
-            count(shown, "window") if shown == sel.n_windows else "%s of those windows" % num(shown))
+            num(sel.total), num(mean), calls, count(sel.n_windows, "window"))
         if (schema.CAUSE_DIM, schema.AMBIGUOUS) in sel.drill:
             grown = untraced(sel)[1]
             line += "\n  = %s (%s): growth %s" % (OF_GROWTH % pct(sel.total / grown if grown else 0),
@@ -89,9 +89,12 @@ def level(sel: Selection, spec: schema.Metric, names: Names = None) -> str:
     else:
         line = "%s %s %s, over %s in %s" % (
             glossary.printed(glossary.AVERAGE).replace("_", " "), num(sel.total), spec.unit,
-            count(sel.calls, "call"), windows)
+            calls, count(sel.n_windows, "window") + pins(sel.window_where, names))
     head, _, rest = line.partition("\n")
     return head + ("" if sel.reconciliation.holds else " (reconciliation MISMATCH below)") + _ + rest
+
+
+FILTERED = "%s of %s"  # a window pin's calls, of those read: the average is over fewer calls
 
 
 def _total_line(view, sel: Selection, spec: schema.Metric, names: Names = None) -> str:
