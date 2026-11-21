@@ -144,16 +144,20 @@ def cut(source: SourceFile, usages: Usages) -> List[Window]:
     return out
 
 
-def compactions(loaded: Corpus) -> Counter:
-    """Live markers by outcome: ``started`` a window (a call follows) or
-    ``ended`` their file. Every one is unpriced: the summarising call is
-    absent (same run: 0 of 24,261 api-request records)."""
+def compactions(loaded: Corpus, facts) -> Counter:
+    """Live markers by outcome: ``started`` a window (a call follows: its
+    file's last call, of the forest's ``facts``, is after it) or ``ended``
+    their file. Every one is unpriced: the summarising call is absent (same
+    run: 0 of 24,261 api-request records)."""
+    last: Dict[str, int] = {}  # file -> the line of its last call
+    for f in facts:
+        if f.kind == schema.CALL:
+            last[f.locator.file] = max(last.get(f.locator.file, 0), f.locator.line)
     out = Counter()
     for source in loaded.files:
-        found = calls(source.live, loaded.usages)
-        for i, r in enumerate(source.live):
+        for r in source.live:
             if is_marker(r.data):
-                out["started" if found and found[-1].first > i else "ended"] += 1
+                out["started" if last.get(source.name, 0) > r.line else "ended"] += 1
     return out
 
 

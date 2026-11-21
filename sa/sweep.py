@@ -113,11 +113,11 @@ def starts(cuts: Dict[str, List[windows.Window]]) -> Tuple[int, ...]:
     return tuple(found[start] for start in schema.STARTS)
 
 
-def compacting(loaded: Corpus) -> Tuple[int, int, int, int]:
-    """Compaction markers that end their file (starting no window), all
+def compacting(loaded: Corpus, facts) -> Tuple[int, int, int, int]:
+    """Compaction markers that end their file (no window), all
     live markers, and the api-request records whose querySource is a
     compaction's (the summarising call), of all api-request records."""
-    marks = windows.compactions(loaded)
+    marks = windows.compactions(loaded, facts)
     requests = [r for s in loaded.files for r in s.records if r.data.get("type") == "api-request"]
     summarising = sum("compact" in str(r.data.get("querySource")) for r in requests)
     return marks["ended"], sum(marks.values()), summarising, len(requests)
@@ -261,7 +261,7 @@ def report(loaded: Corpus) -> List[str]:
         ("parentUuid links naming a uuid in another file: %s of %s", cross_file_parents(loaded)),
         ("windows by start: " + ", ".join("%s %%s" % s for s in schema.STARTS), starts(cuts)),
         ("compaction markers ending their file: %s of %s; compaction api-requests: %s of %s",
-         compacting(loaded)),
+         compacting(loaded, facts)),
         ("files replaying another after a live record: %s of %s", continuations(loaded)),
         ("inheriting windows: %s; first call / inherited occupancy: min %s, max %s",
          fork_heads(loaded, cuts)),

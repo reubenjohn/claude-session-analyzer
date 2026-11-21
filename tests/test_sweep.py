@@ -48,11 +48,11 @@ def test_each_zero_count_is_non_zero_on_the_corpus_built_for_it(tmp_path):
 
 
 def test_window_counts_over_the_window_corpus(tmp_path):
-    loaded, _ = fx.load_facts(fx.window_corpus(tmp_path))
+    loaded, facts = fx.load_facts(fx.window_corpus(tmp_path))
     cuts = sweep.cut(loaded)
     assert dict(zip(schema.STARTS, sweep.starts(cuts))) == {
         start: list(fx.W_STARTS.values()).count(start) for start in schema.STARTS}
-    assert sweep.compacting(loaded) == (1, 2, 0, 0)  # E's marker ends its file
+    assert sweep.compacting(loaded, facts) == (1, 2, 0, 0)  # E's marker ends its file
     assert sweep.continuations(loaded) == (0, 5)
     assert sweep.fork_heads(loaded, cuts) == (2, "%.3f" % (1400 / 1300), "%.3f" % (1650 / 1500))
     assert sweep.fork_marks(loaded, cuts) == (1, 0, 0, 0, 1, 1)  # F: unmarked, known by its replay
@@ -64,10 +64,10 @@ def test_the_zero_window_counts_are_non_zero_on_a_corpus_built_for_them(tmp_path
     parent = fx.stamped(fx.window_records(), 0)
     own = fx.stamped([fx.assistant("c-uuid-0001", "c-msg-0001", fx.usage(500, 0))], 30)
     request = {"type": "api-request", "querySource": "compact"}
-    loaded, _ = fx.load_facts(fx.corpus(tmp_path, {"proj-a/sess-0001.jsonl": parent,
+    loaded, facts = fx.load_facts(fx.corpus(tmp_path, {"proj-a/sess-0001.jsonl": parent,
                                                    "proj-a/sess-0002.jsonl": own + parent[:1] + [request]}))
     assert sweep.continuations(loaded) == (1, 2)
-    assert sweep.compacting(loaded)[2:] == (1, 1)
+    assert sweep.compacting(loaded, facts)[2:] == (1, 1)
     fork = {"type": "api-request", "querySource": "agent:builtin:fork"}  # a fork's request, its parent absent
     sub = [dict(r, agentId="agent-fake1") for r in fx.window_records("s-")] + [fork]
     loaded, _ = fx.load_facts(fx.corpus(tmp_path / "fork", {"proj-a/sess-0001/subagents/agent-fake1.jsonl": sub}))

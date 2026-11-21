@@ -41,7 +41,7 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
     carrier, _window = schema.metric(view.metric).carrier, schema.WINDOW_DIM
     since = ("of any age" if loaded.since_days is None else "modified in the last %dd%s"
              % (loaded.since_days, " (default)" if since_default else ""))
-    marks = windows.compactions(loaded)
+    marks = windows.compactions(loaded, forest)
     compacted = ["%s: %s began a window, %s ended a file" % (
         count(sum(marks.values()), "compaction"), num(marks["started"]), num(marks["ended"]))] if marks else []
     plural = schema.PLURAL[carrier]
@@ -90,8 +90,8 @@ def _after(line: str, note: str, indent: str) -> List[str]:
     return [line, style.tag(indent + note, "", values=((len(indent), len(indent + note)),))]
 
 
-def explained(loaded: Corpus) -> List[Tuple[str, str, str]]:
+def explained(loaded: Corpus, forest: Iterable[Fact]) -> List[Tuple[str, str, str]]:
     """Under ``-v``, what the read line's notes mean, where it prints them."""
     return [(what, "", how) for n, what, how in (
-        (loaded.duplicate_records, "duplicates", DUPLICATES), (windows.compactions(loaded), "compactions", SUMMARY))
+        (loaded.duplicate_records, "duplicates", DUPLICATES), (windows.compactions(loaded, forest), "compactions", SUMMARY))
         if n]
