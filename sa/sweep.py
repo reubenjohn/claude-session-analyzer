@@ -8,12 +8,12 @@ text, no ids, no paths.
 
 An average context per call is one population's (D-PER-CALL), never summed.
 """
-import datetime
+import time
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
-from . import reconciliation, schema, usage, walk, windows
+from . import reconciliation, schema, short_lived, usage, walk, windows
 from .corpus import Corpus, Record, default_root, load, message_id
 from .schema import Fact
 
@@ -273,6 +273,7 @@ def report(loaded: Corpus) -> List[str]:
 
 
 if __name__ == "__main__":
+    short_lived()
     first, *rest = report(load(default_root()))
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    stamp = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
     print("\n".join(["LOCAL SWEEP %s: %s" % (stamp, first)] + rest))
