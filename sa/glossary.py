@@ -42,9 +42,9 @@ class Term(NamedTuple):
 GLOSSARY: Dict[str, Term] = {
     schema.WINDOW_DIM: Term(
         "one context window, from its start to its file's end or the next compaction",
-        "it starts at a session start, a subagent, a compaction, or a fork or replay (a copy of another"
-        " window's context, counted once, as inherited); filter to one with %s; a file with no call is"
-        " no window" % EXAMPLE_WINDOW, True),
+        "it starts at a session start, a subagent, a compaction, or a copy of another window's context"
+        " (a fork, or a session resumed or branched from it: the copy counts once, as inherited); filter"
+        " to one with %s; a file with no call is no window" % EXAMPLE_WINDOW, True),
     schema.PEAK_DIM: Term("the band a window's largest call fell in (peak=200K+)",
                           FULLEST[0].lower() + FULLEST[1:]),
     schema.REPLAYED: Term("a session that opens by repeating another's records (resumed or branched)",
@@ -52,8 +52,8 @@ GLOSSARY: Dict[str, Term] = {
                           " the copy is one inherited change; without that file it reads as a"
                           " session start, its copy its own, unwarned: only the parent shows it", True),
     schema.INCREMENT: Term("one change of a window's context, at its start or between two calls",
-                           "the step between two calls can book two (the previous reply, then the"
-                           " rest), so changes outnumber calls", True),
+                           "one step between two calls can be two changes (the previous reply, read"
+                           " back, then whatever else entered), so changes outnumber calls", True),
     schema.SPEND: Term("a call's input tokens, each kind weighted by its price, as worked under the ✓",
                        "paid per call, so no context share is a cost share; what filled it: %s context" % PROG,
                        True),
@@ -74,7 +74,8 @@ GLOSSARY: Dict[str, Term] = {
     schema.AMBIGUOUS: Term(
         "growth between two calls not traced to one source (e.g. several results at once)",
         ", ".join("%s (%s)" % r for r in ((schema.SEVERAL, "more than one entered"),
-                                          (schema.LESS_THAN_REPLY, "grew by less than the previous call's reply"),
+                                          (schema.LESS_THAN_REPLY, "grew by less than the previous call's reply:"
+                                                                     " a 500-token reply, then +300"),
                                           (schema.UNEXPLAINED, "none did")))
         + "; never spread over them; it still names a tool when every candidate came from one;"
         " by change lists the candidates", True,
