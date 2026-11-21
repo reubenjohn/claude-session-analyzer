@@ -53,7 +53,7 @@ calls in 3 windows`; `in view` counts its changes. A filter omits tables that wo
 python3 -m sa context                        # average, its tables
 python3 -m sa context tool=Bash              # where: top tool, its commands
 python3 -m sa context tool=Bash by change    # file:line
-python3 -m sa context peak=200K+ tool=Bash   # filters combine
+python3 -m sa context peak=200K+ tool=Bash   # each filter must match
 ```
 
 `by change` names the directory the files share once, then groups the

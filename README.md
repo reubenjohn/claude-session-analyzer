@@ -50,7 +50,7 @@ One grammar: `python3 -m sa spend|context [by DIM,...] [DIM=VALUE ...] [-v]`.
 ```
 python3 -m sa context tool=Bash                # filter to a row you saw
 python3 -m sa context tool=Bash by change      # the changes, file:line
-python3 -m sa context peak=200K+ tool=Bash     # filters combine
+python3 -m sa context peak=200K+ tool=Bash     # each filter must match
 python3 -m sa context -v                       # how each figure is computed
 ```
 
