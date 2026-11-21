@@ -225,7 +225,7 @@ def test_an_error_is_two_lines_whose_suggestions_run(homes, args):
     assert len(err.splitlines()) <= ERROR_LINES, err
     for command in suggested(err):
         assert runs(homes["fixture"], command)[0] == 0, (command, err)
-    for pin in re.findall(r"pin it as (\S+)", err):
+    for pin in re.findall(r"filter to it with (\S+)", err):
         assert sa(homes["fixture"], args[0], *shlex.split(pin))[0] == 0, (pin, err)
 
 

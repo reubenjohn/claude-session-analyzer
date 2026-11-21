@@ -66,25 +66,34 @@ def define(term: str, note: str = "", window: str = "") -> List[str]:
     return _wrapped("%s: %s" % (term, entry.meaning)) + _wrapped(surprise, INDENT)
 
 
+def _explains(lines: List[str], name: str) -> List[str]:
+    """An explanation's lines, the KEY's, its first underlining ``name``,
+    the term it explains, as the marked term is (``style.Line.terms``)."""
+    return [style.tag(line, style.KEY, terms=((2, 2 + len(name)),) if i == 0 else ())
+            for i, line in enumerate(lines)]
+
+
 def block(figures: Sequence[Tuple[str, str, str]], terms: Sequence[str],
           catch_alls: Sequence[str] = (), view_notes: Dict[str, Sequence[str]] = None,
           window: str = "") -> List[str]:
     """The ``-v`` block: each figure's working, then each marked word's
     definition (its example ``window`` pin one of the screen's) and each
-    catch-all row's cases (``residual``)."""
+    catch-all row's cases (``residual``), each opening with what it
+    explains, underlined."""
     lines = []
     if figures:
-        lines.append(HEAD + "how the figures are computed, in this run's numbers")
+        lines.append(style.tag(HEAD + "how the figures are computed, in this run's numbers", style.KEY))
         for name, how, working in figures:  # the formula, then this run's numbers on a line of their own
-            lines += _wrapped("%s = %s" % (name, how)) + _wrapped(working, INDENT) if how else _wrapped(
-                "%s: %s" % (name, working))
+            lines += _explains(_wrapped("%s = %s" % (name, how)) + _wrapped(working, INDENT) if how else _wrapped(
+                "%s: %s" % (name, working)), name)
     if terms or catch_alls:
-        lines.append(HEAD + "what the marked words and the catch-all rows mean")
+        lines.append(style.tag(HEAD + "what the marked words and the catch-all rows mean", style.KEY))
         for term in terms:
-            lines += define(term, "; ".join((view_notes or {}).get(term, ())), window)
+            lines += _explains(define(term, "; ".join((view_notes or {}).get(term, ())), window), term)
         for dim in (d for d in catch_alls if schema.RESIDUAL_NOTES.get(d, ("", []))[1]):
-            lines += _wrapped("%s (by %s): %s" % (schema.residual_label(dim), dim, schema.residual_cases(dim)))
-    return [style.tag(line, style.KEY) for line in lines]
+            label = "%s (by %s)" % (schema.residual_label(dim), dim)
+            lines += _explains(_wrapped("%s: %s" % (label, schema.residual_cases(dim))), label)
+    return lines
 
 
 def footer(words: bool, lines: int) -> str:
@@ -106,7 +115,7 @@ def figures(view, sel: query.Selection, shown: Sequence[Tuple[query.Table, objec
     if spec.aggregation == schema.PER_CALL:
         mass = sum(f.metrics[view.metric] for f in carried)
         what = glossary.printed(glossary.AVERAGE).replace("_", " ") if not sel.drill else (
-            "the pinned part, %s" % ", ".join("%s=%s" % (d, schema.residual_label(d) if v is None else value(d, v, names))
+            "the filtered part, %s" % ", ".join("%s=%s" % (d, schema.residual_label(d) if v is None else value(d, v, names))
                                               for d, v in sel.drill))
         out.append((what, "its changes' tokens × calls held, summed, ÷ the calls in view",
                     "%s ÷ %s = %s" % (num(mass), num(sel.calls), num(sel.total))))

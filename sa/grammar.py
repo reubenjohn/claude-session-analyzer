@@ -187,7 +187,7 @@ def parse(argv: Sequence[str]) -> Args:
         elif eq:
             pins.append((_dimension(flag, view), inline))
         elif word in schema.DIMENSIONS:
-            raise UsageError("%r is a dimension: by %s prints its table; %s=VALUE pins a row" % (
+            raise UsageError("%r is a dimension: by %s prints its table; %s=VALUE filters to a row" % (
                 word, word, word), "e.g. %s %s by %s" % (PROG, view, word))
         elif word in FACTS.values() or word in ("fact", "facts"):
             raise UsageError("%r alone is no command: by %s lists them" % (word, FACTS[view]))

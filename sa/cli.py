@@ -103,9 +103,9 @@ def refuse_bare(word: str, view: str, values: Dict[str, List[str]]) -> UsageErro
     for dim, present in values.items():
         hit = [v for v in present if v.lower() == word.lower()]
         if hit:
-            return UsageError("%r is a %s row: pin it as %s" % (word, dim, grammar.quote("%s=%s" % (dim, hit[0]))),
-                              "a pin is DIM=VALUE; a table is by DIM")
-    return UsageError("%r is neither a pin (DIM=VALUE) nor by DIM" % word,
+            return UsageError("%r is a %s row: filter to it with %s" % (word, dim, grammar.quote("%s=%s" % (dim, hit[0]))),
+                              "a filter is DIM=VALUE; a table is by DIM")
+    return UsageError("%r is neither a filter (DIM=VALUE) nor by DIM" % word,
                       "dimensions: " + ", ".join(schema.KIND_DIMENSIONS[grammar.carrier(view)]))
 
 
@@ -148,7 +148,7 @@ def no_match(view: str, dim: str, text: str, printed: Sequence[str], every: str,
     near = [schema.residual_label(dim)] if lacking else difflib.get_close_matches(text, list(printed), 1, 0.5) or [
         p for p in printed if p.lower() == text.lower()][:1] or list(printed)[:1]
     return UsageError("no %s has %s=%s%s%s" % (
-        schema.PLURAL[grammar.carrier(view)][:-1], dim, text, " with the pins before it" if given else "",
+        schema.PLURAL[grammar.carrier(view)][:-1], dim, text, " with the filters before it" if given else "",
         "; nearest: %s" % grammar.quote("%s=%s" % (dim, near[0])) if near else "; none present"),
         "every %s: %s" % (dim, every))
 
@@ -206,7 +206,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         twice = [v for d, v in printed if d == error.dim]
         if len(twice) > 1:  # one dimension pinned twice: every pin holds, so no fact has both
             keep = grammar.Invocation(args.view, before + ((error.dim, twice[-1]),), inv.since_text, inv.root)
-            return refuse(args.view, UsageError("every pin holds, and no %s has %s; keep one" % (
+            return refuse(args.view, UsageError("filters combine, and no %s has %s; keep one" % (
                 schema.PLURAL[grammar.carrier(args.view)][:-1], " and ".join(
                     grammar.quote("%s=%s" % (error.dim, v)) for v in twice)), "e.g. " + keep.command()))
         shown = [tables.value(error.dim, v, names) for v in error.present]

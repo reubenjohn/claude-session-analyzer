@@ -157,7 +157,7 @@ def test_a_refusal_carries_every_value_present_by_mass_for_the_cli_to_word():
     assert refused.value.dim == schema.TOOL_DIM and refused.value.value == "bogus"
     assert refused.value.present == ["t%02d" % i for i in range(12)]  # every one, largest first
     message = cli.no_match("context", schema.TOOL_DIM, "t00x", refused.value.present, "x", given=True)
-    assert "nearest: %s=t00" % schema.TOOL_DIM in str(message) and "pins before it" in str(message)
+    assert "nearest: %s=t00" % schema.TOOL_DIM in str(message) and "filters before it" in str(message)
 
 
 def test_select_matches_every_pair_regardless_of_order(facts):

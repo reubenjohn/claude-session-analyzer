@@ -52,7 +52,7 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
                      _sum(view, starting, sel.calls)))
         extra = copied(sel, forest)
         if added - mass:
-            rows.append((glossary.GROWTH + (BEFORE_SHRINK if added != sel.total else ""), added - mass, (added - mass) / added, LARGEST + "%s %s" % (
+            rows.append((glossary.GROWTH, added - mass, (added - mass) / added, LARGEST + "%s %s" % (
                 _name(top, levers, names), num(top.mass)) + path if top else ""))
     elif top is not None and added:
         rows.append(("largest " + levers[0], top.mass, None, _name(top, levers, names) + path))
@@ -61,7 +61,6 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None)
     return [style.tag(part, style.HEADLINE) for part in heads] + _block(rows, extra)
 
 
-BEFORE_SHRINK = " before shrink"  # the split adds up to the average before shrink: said where it shows
 LARGEST = "largest: "  # the growth's largest part, walked down the levers: a part, never all of it
 WITHIN = ", of which "  # the walk's next step: the largest row within the one before
 

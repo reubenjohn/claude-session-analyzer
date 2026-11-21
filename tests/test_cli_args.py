@@ -9,7 +9,7 @@ import pytest
 
 import fixtures as fx
 import fixtures_edge as fe
-from sa import cli, corpus, grammar, query, schema
+from sa import cli, corpus, glossary, grammar, query, schema
 
 CONTEXT = cli.VIEWS["context"]
 CAUSE, TOOL = schema.CAUSE_DIM, schema.TOOL_DIM
@@ -44,8 +44,10 @@ def test_by_refuses_what_is_neither_the_facts_nor_a_dimension_naming_both(tmp_pa
 
 
 def _table(out, dim):
-    """The section a ``by DIM`` table heads, header to blank line."""
-    return next(s for s in out.split("\n\n") if s.startswith("%s %s  " % (grammar.BY, dim)))
+    """The section a ``by DIM`` table heads, header to blank line, its
+    terms' markers aside (a term is marked where it first prints)."""
+    table = next(s for s in out.split("\n\n") if s.startswith("%s %s  " % (grammar.BY, dim)))
+    return re.sub(r" +", " ", table.replace(glossary.MARKER, ""))
 
 
 def test_by_a_list_prints_each_table_in_order_as_by_alone_does(tmp_path):
@@ -102,7 +104,7 @@ def test_unknown_value_of_a_closed_vocabulary_dimension_is_refused(tmp_path, dim
         schema.PROJECT_DIM, schema.PROJECT_DIM), ["%s=proj-a" % schema.PROJECT_DIM]),
     # Narrowed pair by pair: project b has no agent window, project a has one.
     (["%s=proj-b" % schema.PROJECT_DIM, "%s=agent-fake1" % schema.SUBAGENT_DIM],
-     "no %s has %s=agent-fake1 with the pins before it; none present" % (
+     "no %s has %s=agent-fake1 with the filters before it; none present" % (
          schema.PLURAL[schema.INCREMENT][:-1], schema.SUBAGENT_DIM),
      ["%s=proj-a" % schema.PROJECT_DIM, "%s=agent-fake1" % schema.SUBAGENT_DIM]),
 ])

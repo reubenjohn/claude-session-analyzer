@@ -9,7 +9,8 @@ output is the contract and styling never carries meaning alone.
 
 The palette is the basic 16 ANSI colours and intensities, legible on a
 dark and a light background: bold for the answer and a table's total,
-underline for a table's header (a rule under it), dim for
+underline for a table's header (a rule under it) and for a term, whole,
+where it is marked (``*``) or explained (``-v``: ``Line.terms``), dim for
 the scope and the key (captions), italic for the rows that are no one
 value (``unassigned``, ``+N more rows``, a signed row). A regular row's figures
 are a heatmap by its share of the table's base: a log-scale gradient,
@@ -26,7 +27,7 @@ import os
 import re
 from typing import Dict, Optional, Sequence, Tuple
 
-from .glossary import MARKER, PROG
+from .glossary import GLOSSARY, MARKER, PROG, printed
 
 # Roles a line can carry; ROW is a table row with a share.
 HEADLINE, HEADER, TOTAL, SCOPE, KEY, GOOD, BAD, ROW, OTHER, HINT = (
@@ -54,12 +55,14 @@ class Line(str):
     share: Optional[float] = None
     cells: Tuple[Span, ...] = ()  # the figures the heatmap colours
     values: Tuple[Span, ...] = ()  # data values (a project, a tool): never a glossary term
+    terms: Tuple[Span, ...] = ()  # the term an explanation explains: underlined, as a marked term is
 
 
 def tag(text: str, role: str, share: Optional[float] = None, cells: Sequence[Span] = (),
-        values: Sequence[Span] = ()) -> str:
+        values: Sequence[Span] = (), terms: Sequence[Span] = ()) -> str:
     line = Line(text)
     line.role, line.share, line.cells, line.values = role, share, tuple(cells), tuple(values)
+    line.terms = tuple(terms)
     return line
 
 
@@ -135,6 +138,12 @@ def plain(text: str) -> str:
     return ESCAPE.sub("", text)
 
 
+# A marked term before its marker, whole (``average context per call*``, ``windows*``), else the word.
+MARKED = re.compile(r"(%s)(?=%s)" % ("|".join(
+    re.escape(printed(t)).replace("_", "[_ ]") + "s?" for t in sorted(
+        (t for t, e in GLOSSARY.items() if e.marked), key=lambda t: -len(printed(t)))) + "|\\w+", re.escape(MARKER)))
+
+
 class Painter:
     """Paints lines: ``tools`` in rank order, the first ``len(TOOL_HUES)``
     each its own hue for the whole report."""
@@ -148,11 +157,13 @@ class Painter:
     def paint(self, line: str) -> str:
         role, share = getattr(line, "role", ""), getattr(line, "share", None)
         text = str(line)
+        for start, end in sorted(getattr(line, "terms", ()), reverse=True):  # right first: offsets hold
+            text = text[:start] + sgr(text[start:end], UNDERLINE) + text[end:]
         if role == ROW and share is not None:
             for start, end in sorted(getattr(line, "cells", ()), reverse=True):  # right first: offsets hold
                 pad = len(text[start:end]) - len(text[start:end].lstrip())
                 text = text[:start + pad] + sgr(text[start + pad:end], heat(share, self.bits)) + text[end:]
-        text = re.sub(r"(\w+)(?=%s)" % re.escape(MARKER), lambda m: sgr(m.group(1), UNDERLINE), text)
+        text = MARKED.sub(lambda m: sgr(m.group(1), UNDERLINE), text)
         if role == KEY:
             text = re.sub(r"%s\b.*$" % re.escape(PROG), lambda m: sgr(m.group(0), COMMAND), text)
         if role == HINT:  # the command to run

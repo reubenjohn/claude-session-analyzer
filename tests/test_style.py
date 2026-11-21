@@ -147,3 +147,19 @@ def test_the_gradient_is_monotonic_on_a_log_scale_with_fallbacks():
     assert style.depth({"COLORTERM": "24bit", "TERM": "xterm"}) == style.TRUE
     assert style.depth({"TERM": "xterm-256color"}) == style.CUBE
     assert style.depth({"TERM": "xterm"}) == style.BASIC == style.depth({})
+
+
+def test_a_term_is_underlined_whole_where_it_is_marked_and_where_it_is_explained(tmp_path):
+    """A marked term prints underlined whole, a phrase too (``average
+    context per call*``, not its last word); each ``-v`` explanation opens
+    with what it explains, underlined the same way."""
+    out = fx.run_cli("context", "--root", str(fx.cli_corpus(tmp_path)), "-v", "--color", style.ALWAYS)[1]
+    marked = [glossary.printed(t).replace("_", " ") for t, e in glossary.GLOSSARY.items() if e.marked]
+    phrases = [t for t in marked if " " in t and t + glossary.MARKER in style.plain(out)]
+    assert phrases  # vacuity guard: a marked phrase prints
+    for term in phrases:
+        assert style.sgr(term, style.UNDERLINE) + glossary.MARKER in out, term
+    said = [label for label, _ in fx.key(style.plain(out))]
+    assert len(said) >= 3, said  # vacuity guard: figures and terms explained
+    for label in said:
+        assert style.sgr(label, style.UNDERLINE) in out, label

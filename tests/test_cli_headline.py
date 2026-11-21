@@ -36,7 +36,7 @@ def test_headline_walks_the_view_levers_whatever_by_shows(tmp_path):
     root = fx.cli_corpus(tmp_path)
     assert CONTEXT.tables[0] == CAUSE and CAUSE not in CONTEXT.levers
     assert CONTEXT.levers == (TOOL, HEAD) and SPEND.levers == (schema.SUBAGENT_DIM,)
-    lead = "; growth%s%s 433 0.5%% largest: Bash 214, of which Bash:pytest 214" % (headline.BEFORE_SHRINK, glossary.MARKER)
+    lead = "; %s 433 0.5%% largest: Bash 214, of which Bash:pytest 214" % glossary.GROWTH
     for by in (CAUSE, schema.SESSION_DIM, schema.WINDOW_DIM):
         code, out, err = fx.run_cli("context", "--root", str(root), "by", by)
         assert code == 0, err

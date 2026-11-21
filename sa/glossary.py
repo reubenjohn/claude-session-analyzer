@@ -42,7 +42,7 @@ class Term(NamedTuple):
 GLOSSARY: Dict[str, Term] = {
     schema.WINDOW_DIM: Term(
         "one context window, from its start to its file's end or the next compaction",
-        "it starts at a session start, subagent, fork, replay or compaction; pin one as %s;"
+        "it starts at a session start, subagent, fork, replay or compaction; filter to one with %s;"
         " a file with no call is read but is no window" % EXAMPLE_WINDOW, True),
     schema.STARTED_BY_DIM: Term("what began the window: " + ", ".join(schema.STARTS),
                                 "a compaction starts a new window in the same file; its starting"
@@ -88,8 +88,8 @@ GLOSSARY: Dict[str, Term] = {
         " this view only: never summed or compared with another view's, whose calls differ"),
     AVG_CALL: Term("a window row's own average call size: its calls' sizes over its own calls;"
                    " its part of avg divides the same tokens by every call in view instead",
-                   "a mean: never summed, so a +N more row prints -; under a drill, of the whole"
-                   " windows with a matching change"),
+                   "a mean: never summed, so a +N more row prints -; under a filter on changes,"
+                   " of the whole windows with a matching change"),
     schema.CONTEXT_TOKENS: Term("one call's context size: what it held; shown averaged over the"
                                 " calls and as each window's peak band",
                                 "never summed: a sum counts a token once per call that re-read it"),
@@ -109,8 +109,8 @@ GLOSSARY: Dict[str, Term] = {
     schema.SESSION_DIM: Term("a session id: its main window and every subagent window",
                              "session= keeps the subagents too; window= isolates one"),
     schema.SUBAGENT_DIM: Term("a subagent: its type and the first 8 of its id where the transcripts"
-                              " record the type, else its id; a pin takes either; a main window has none",
-                              "main windows are the catch-all row of by subagent, main: pin them with subagent=main"),
+                              " record the type, else its id; a filter takes either; a main window has none",
+                              "main windows are the catch-all row of by subagent, main: filter to them with subagent=main"),
     schema.CAUSE_DIM: Term("what kind of thing put the tokens in the context",
                            "starting_context is often the largest and cannot be split further"),
     schema.TOOL_DIM: Term("the tool whose result put the tokens there",
@@ -133,30 +133,31 @@ GLOSSARY: Dict[str, Term] = {
                          "it is what the model wrote, not what a tool returned",
                          gloss="Claude's replies, read back"),
     schema.TOOL_RESULT: Term("a tool's output, booked exactly to its tool and command",
-                             "the part you can act on: pin it with tool=", gloss="tools' output"),
+                             "the part you can act on: filter to it with tool=", gloss="tools' output"),
     schema.USER_TEXT: Term("text typed into the window (by you or a hook)",
                            "usually small: typing rarely fills a window", gloss="typed by you or a hook"),
     schema.AMBIGUOUS: Term(
-        "growth between two calls not traced to one source, left undivided",
+        "growth between two calls not traced to one source (e.g. several results at once)",
         ", ".join("%s (%s)" % r for r in ((schema.SEVERAL, "more than one entered"),
                                           (schema.LESS_THAN_REPLY, "grew by less than the previous call's reply"),
                                           (schema.UNEXPLAINED, "none did")))
         + "; never spread over them; it still names a tool when every candidate came from one;"
-        " by change lists the candidates", True, gloss="not traced to one source"),
+        " by change lists the candidates", True,
+        gloss="not traced to one source (e.g. 2 results at once)"),
     schema.SHRINK: Term("a window that got smaller between two calls (often, not always, a compaction)",
-                        "a negative row in no share: growth before shrink and each = 100% row leave it"
-                        " out, so they exceed the average call by it; the checks count it", True,
-                        gloss="the window got smaller; in no share"),
+                        "counted against the average, but left out of growth and the percentages so"
+                        " they stay positive: the = 100% row can top the average by what shrank", True,
+                        gloss="the window got smaller; left out of the percentages"),
     schema.SEVERAL: Term("several results or texts entered between two calls",
                          "the tokens are not split between them"),
     schema.LESS_THAN_REPLY: Term("the window grew by less than the previous call's reply",
                                  "rare; the whole change stays ambiguous"),
     schema.UNEXPLAINED: Term("the context grew with nothing recorded to explain it",
                              "declared so it is labelled should it appear"),
-    GROWTH: Term("what the windows added after their start: every change between two calls,"
-                 " shrinks aside. Its line names its largest part, a tool, then (of which) the"
+    GROWTH: Term("what the windows added after their start: every change between two calls"
+                 " but a shrink. Its line names its largest part, a tool, then (of which) the"
                  " largest command within that tool; '; top command' names a larger one elsewhere",
-                 "its share is of the average before shrink, starting context included, so it often"
+                 "its share is of the = 100% row, starting context included, so it often"
                  " looks small: it is the part a tool or command can cut"),
 }
 
