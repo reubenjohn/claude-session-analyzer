@@ -236,3 +236,14 @@ def test_a_catch_all_names_its_two_largest_parts_then_folds_the_rest():
         assert ("    %sPIN" % tables.EVERY_PART in lines) == pinned, lines
         under = lines.index(next(l for l in lines if l.startswith(schema.residual_label(DIM)))) + 1
         assert lines[under] == "    " + tables.parts_text(parts[:n])  # one layout: its parts under the row
+
+
+def test_a_row_gloss_too_long_to_fit_beside_prints_under_its_row():
+    """Round 6 ("Truncation says what it cut"): a gloss never drops; one
+    too wide for its row's line goes on the line under it, whole."""
+    table = query.Table(DIM, ROWS, 100)
+    short, long = "fits beside", "x" * tables.WIDTH  # vacuity guard: wider than any line
+    lines = tables.table(table, M, limit=None, glosses={"a": short, "b": long})
+    row = next(i for i, l in enumerate(lines) if l.startswith("b "))
+    assert next(l for l in lines if l.startswith("a ")).endswith("  " + short)
+    assert long not in lines[row] and lines[row + 1].strip() == long, lines

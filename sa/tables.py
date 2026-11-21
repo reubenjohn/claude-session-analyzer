@@ -146,7 +146,7 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
     is named for the metric as printed, the count column for the carrier
     kind it counts, or ``counts`` names the count columns (none: ``[]``) and counts each
     value (``-`` on a signed row, a mean's never summed). ``glosses`` print
-    beside a row where the line has room (a signed row's under it). ``pin``,
+    beside a row, under it where the line has no room: never dropped. ``pin``,
     the command that pins the catch-all row, prints under its parts when
     they fold: that screen lists each one (UX_PRINCIPLES 2, 3). Where
     ``causes`` (the cause table is on screen: its rows are the parts), the
@@ -225,8 +225,7 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
             note = more
         elif r.kind == BASE_LABEL:
             note = parts_text(base_parts, "with a %s: " % grouped.dim, grouped.base) if base_parts else BASE_NOTE
-        elif glosses and r.value in glosses and (r.kind == query.SIGNED or len(text) + 2 + len(
-                glosses[r.value]) <= WIDTH):
+        elif glosses and r.value in glosses:  # under its row where the line has no room: never dropped
             note = glosses[r.value]
         spans = ((mass, mass + widths[0]), (at, at + 6))
         if note and len(text) + 2 + len(note) > WIDTH:  # a long note: its own line, under its row
