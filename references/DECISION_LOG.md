@@ -1,7 +1,7 @@
 # session-analyzer v2 — decision log
 
 Superseded rows: `DECISION_LOG_HISTORY.md` (`_HISTORY`). Moved, in force:
-`DECISION_LOG_HISTORY_2.md` (D-MEAN-CONTEXT, D-PEAK-BAND, D-MISSING-PARENT). Open work: Filed.
+`DECISION_LOG_HISTORY_2.md` (D-MEAN-CONTEXT, D-PEAK-BAND, D-MISSING-PARENT, D-READ-CACHE). Open work: Filed.
 
 ## Sources — folded here, deleted 2026-11-16
 
@@ -213,13 +213,6 @@ a principle fails. Per-screen budgets are hard, ratcheting gates.
 
 ## Rulings — 2026-11-16, screens (iteration 4)
 
-**D-FOLDED-PARTS-POINTER — a catch-all row whose parts fold names its
-pin.** DECIDED (orchestrator, by principle 2; owner to review). When a
-composite row's parts fold into `+N more`, the line under it is the
-command that pins the row (`python3 -m sa context 'command=no command'`),
-whose screen lists every part with its share. Rejected: printing every
-part in place (one line either way, but no shares and no way to drill).
-
 **D-SPEND-ONE-ANSWER — the spend screen drops its average-context
 line.** DECIDED (orchestrator, by principle 2; owner to review). One
 answer a slide: `context` is one command away, and the spend `-v` note
@@ -230,9 +223,7 @@ no cause table on screen prints it.** DECIDED (implementer, by principle
 2, one share a figure; owner to review). On an unpinned screen the cause
 table's `ambiguous` row is that share with its base; a drill, `by DIM`
 or `by change` screen still prints the line; the `!` trigger is
-unchanged. With the blank line between the ways deeper and the checks,
-it pays for the two pointer lines above within the 46-line budget.
-Rejected: raising the budget; cutting table rows.
+unchanged. Rejected: raising the budget; cutting table rows.
 
 ## Rulings — 2026-11-16, the repo (phase 2)
 
@@ -266,6 +257,9 @@ Each DECIDED (orchestrator, by principle N; owner to review); N is
 **D-TWO-PARTS.** A catch-all row names its two largest parts, then
 `+ N more X` (the pin under it lists them); never one, however short the
 line: `= replies 46,930 + 4 more 43,401` hid starting_context (~36K).
+Folds D-FOLDED-PARTS-POINTER (orchestrator): the line under a folded row
+is the command pinning it, whose screen lists every part with its share;
+rejected, every part in place (no shares, no drill).
 
 **D-AMBIGUOUS-OF-GROWTH (E5).** Ambiguous is read as a share of growth
 before shrink (whole windows), the only thing it can be: a cause pin's
@@ -286,8 +280,7 @@ One rule per dimension (`schema.IN_BASE`), so context's subagent table
 follows (lead's call: one `main` behaves one way).
 
 **D-SHRINK-CHECKS (E1).** The checks print shrink in `-v` (the worked
-equation) and on trigger (1%+), not on every screen; `AGENTS.md`'s
-"always in the checks" amended to match the code.
+equation) and on trigger (1%+), not on every screen.
 
 **D-SPEND-TERMS (E3).** Two call metrics, `input_tokens` (uncached
 input) and `cache_read_tokens`, join the cache writes in `METRICS`;
@@ -323,26 +316,16 @@ a window filter that keeps fewer calls says `over 63 of 378 calls`. The
 growth line drops `before shrink`; shrink's entry says it plainly. No
 engine change, no budget raised: every screen fits its cap.
 
-## Rulings — 2026-11-20, latency (owner-authorized)
-
-**D-READ-CACHE.** Every run reread every transcript (~4.6s for
-`context` here, 82 files, last 7d). cProfile: `heads` ~50% (shlex
-tokenized whole commands, heredocs included), JSON ~20%, the cyclic
-GC rescanning the parsed records ~half the read, walk/cut/render
-the rest. Three changes, no figure moved (every screen diffed, cold and
-warm, against the prior code on a frozen copy of the corpus):
-`heads._lex` splits text up to the first quote or escape itself and
-hands shlex the rest, lazily (28,685 real commands: 0 heads differ);
-`python3 -m sa` runs with the GC off; `sa/cache.py` keeps each file's
-parsed lines (`marshal`, keyed by absolute path, valid at the
-`(size, mtime_ns)` read; a live file is reread whole) in
-`$XDG_CACHE_HOME/session-analyzer/<VERSION>`, versioned by the
-reader's source and Python. The cache stops below dedup, which stays
-forest-level over every run's files: a whole-forest cache would miss on
-every run while a session is live. Corrupt or unwritable: a fresh read.
-`SA_NO_CACHE` (tests) is no flag, no new concept. Measured interleaved,
-best of 3: 7.1s before, 2.9s cold, 2.4s warm. Budget: warm read within
-0.6x cold (`tests/test_cache.py`).
+**Round 1 (blind-newcomer review, 2026-11-20; display only, no figure
+moved).** A pin is named once, on the in-view line (the headline's
+`where` goes). The `!` share of growth is the VIEW's (amends
+D-AMBIGUOUS-OF-GROWTH's "whole windows" for that line; a cause pin's
+headline keeps them). D-TWO-PARTS: one leftover part is named, never
+`1 more`; a table never folds one row. A one-part composite equal to its
+row is omitted. D-SAME-FIGURE's parts read `= with a tool: tool_result N
++ ambiguous M`. A catch-all's parts go under it, then `each part:` its
+pin. A label too wide for its figures prints on its own line. `growth`'s
+unprinted entry is deleted.
 
 ## Filed, not built (re-checked 2026-11-16)
 
@@ -352,7 +335,8 @@ best of 3: 7.1s before, 2.9s cold, 2.4s warm. Budget: warm read within
 - Fork / compaction / replay counts are small (10 / 9 / 0): re-measure
   before pinning; D-INHERITED-HELD's exact expansion is unmeasured since
   D-ONE-SWEEP (`expand`, git 048b3ff).
-- Headroom: AGENTS.md, `sa/sweep.py` and this log sit at their caps.
+- Headroom: `sa/sweep.py`, `query.py`, `render.py` and `tables.py` sit near
+  the 15,000-byte cap.
 
 **D-DOC-CAPS.** Owner-authorized 2026-11-20: README 5,000 -> 6,000,
 SKILL.md 6,000 -> 7,000, AGENTS.md 7,000 -> 9,000 bytes; each was within

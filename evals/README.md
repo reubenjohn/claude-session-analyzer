@@ -57,6 +57,15 @@ an audit reads (bare, `-h`, both defaults, a pin, a table, `by change`,
 `-v`, three refusals), each as `===== $ cmd`, its output and `[exit N]`.
 Read it line by line before and after a change; the eval finds what you miss.
 
+## A blind newcomer review
+
+`cold_reader_prompt.md` is a one-agent review: a fresh agent, which must
+not read source or docs, reads every screen as a newcomer and reports
+numbered findings by principle. Give a fresh agent that file with `{CWD}`
+set to a checkout. Calibrated 2026-11-20 against an owner's hand-found
+issue list: 7 of 18 found without its Pass 0 (the close read of `-h`),
+16 of 18 with it. `scripts/screens.py` is its human counterpart.
+
 ## Measures (per persona x journey, side by side, never summed)
 
 verdict; first command and what the agent saw; sa commands; how many the

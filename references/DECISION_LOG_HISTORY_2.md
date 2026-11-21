@@ -70,3 +70,24 @@ D-PER-CALL below); D-INHERITED-HELD
 held sum [M]); copy detection for a parentless fork; D-OCCUPANCY-FILTER
 (a call-level `--where`); D-PEAK-SHAPE (window-peak percentiles: they
 are percentiles of the final sizes the total already sums [O]).
+
+## Rulings — 2026-11-20, latency (owner-authorized; moved 2026-11-20, verbatim)
+
+**D-READ-CACHE.** Every run reread every transcript (~4.6s for
+`context` here, 82 files, last 7d). cProfile: `heads` ~50% (shlex
+tokenized whole commands, heredocs included), JSON ~20%, the cyclic
+GC rescanning the parsed records ~half the read, walk/cut/render
+the rest. Three changes, no figure moved (every screen diffed, cold and
+warm, against the prior code on a frozen copy of the corpus):
+`heads._lex` splits text up to the first quote or escape itself and
+hands shlex the rest, lazily (28,685 real commands: 0 heads differ);
+`python3 -m sa` runs with the GC off; `sa/cache.py` keeps each file's
+parsed lines (`marshal`, keyed by absolute path, valid at the
+`(size, mtime_ns)` read; a live file is reread whole) in
+`$XDG_CACHE_HOME/session-analyzer/<VERSION>`, versioned by the
+reader's source and Python. The cache stops below dedup, which stays
+forest-level over every run's files: a whole-forest cache would miss on
+every run while a session is live. Corrupt or unwritable: a fresh read.
+`SA_NO_CACHE` (tests) is no flag, no new concept. Measured interleaved,
+best of 3: 7.1s before, 2.9s cold, 2.4s warm. Budget: warm read within
+0.6x cold (`tests/test_cache.py`).

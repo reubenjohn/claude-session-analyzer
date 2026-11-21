@@ -1,7 +1,8 @@
 # Changelog
 
 The version lives in `sa/__init__.py` (`python3 -m sa -h` prints it);
-the plugin manifests match it, pinned by `tests/test_docs.py`.
+the plugin manifests match it, pinned by `tests/test_docs.py`. No
+"Unreleased" section: an entry is written when the version is bumped.
 
 ## 2.0.0 (2026-11-16)
 
