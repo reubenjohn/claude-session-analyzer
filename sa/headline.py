@@ -149,9 +149,11 @@ def _sum(view, starting: List[Fact], calls: Optional[int] = None) -> str:
     own = [f for f in starting if f.dims.get(schema.CAUSE_DIM) != schema.INHERITED]
     terms = [(r.value, r.mass) for r in query.group(own, view.starts, view.metric, calls).rows
              if r.kind == query.REGULAR]  # a start as its started_by value: it pins as printed
-    if len(terms) > TERMS:
-        rest = terms[TERMS - 1:]
-        terms = terms[:TERMS - 1] + [("%d more" % len(rest), sum(m for _, m in rest))]
+    if len(terms) > TERMS:  # the fold as printed: the sum's whole less its other terms
+        more = len(terms) - TERMS + 1
+        terms = terms[:TERMS - 1]
+        terms.append(("%d more" % more, tables.rest(query.total(starting, view.metric, calls),
+                                                    [m for _, m in terms] + [inherited_mass] * bool(inherited_mass))))
     if inherited_mass:
         terms.append((schema.INHERITED, inherited_mass))
     if len(terms) < 2:

@@ -231,8 +231,8 @@ def test_a_catch_all_names_its_two_largest_parts_then_folds_the_rest():
         assert bool(tables.FOLDED.search(text)) == (n > 3), text
         if n > 3:
             assert text.endswith("%d more %s" % (n - 2, tables.num(sum(m for _, m in parts[2:n])))), text
-    rows = [query.Row("a", 50, 1, query.REGULAR), query.Row(None, 50, 3, query.RESIDUAL)]
     for n, pinned in ((3, False), (4, True)):  # vacuity: both arms
+        rows = [query.Row("a", 50, 1, query.REGULAR), query.Row(None, sum(m for _, m in parts[:n]), 3, query.RESIDUAL)]
         lines = tables.table(query.Table(DIM, rows, 50), M, limit=1, parts=parts[:n], pin="PIN")
         assert ("    %sPIN" % tables.EVERY_PART in lines) == pinned, lines
         under = lines.index(next(l for l in lines if l.startswith(schema.residual_label(DIM)))) + 1

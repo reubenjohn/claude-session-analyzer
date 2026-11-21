@@ -163,6 +163,7 @@ def spend(sel: Selection, shown: Sequence[query.Table]) -> Tuple[List[str], List
         ok = num(total) == num(sel.total)
         holds = holds and ok  # a base holding its catch-all (main) sums its rows, then it
         within = any(grouped.in_base(r) for r, _ in others)
+        regular = tables.rest(total, [r.mass for r, _ in others])  # as printed: the rows add up to it
         terms = ["%s %s" % ("rows" if within else tables.BASE_LABEL, num(regular))] + [
             "%s %s" % (schema.residual_label(grouped.dim) if r.kind == query.RESIDUAL else v, num(r.mass)) for r, v in others]
         worked.append(style.tag("%s%s: %s = %s %s  %s" % (
@@ -177,16 +178,26 @@ def spend(sel: Selection, shown: Sequence[query.Table]) -> Tuple[List[str], List
 
 def priced(sel: Selection) -> List[str]:
     """``-v``: spend as its price equation in the run's own numbers, each
-    term a call metric (``schema.SPEND_TERMS``) summed then weighted, their
-    sum against the headline: a ``✓`` only where it reconciles."""
+    term a call metric (``schema.SPEND_TERMS``) summed then weighted (and
+    ``rounded``, so the printed terms add up), their sum against the
+    headline: a ``✓`` only where it reconciles."""
     calls = [f for f in sel.facts if f.kind == schema.CALL]
-    rows, summed = [], 0.0
-    for i, (name, weight) in enumerate(schema.SPEND_TERMS):
-        tokens = sum(f.metrics.get(name, 0) for f in calls)
-        summed += tokens * weight
-        rows.append(("%s%s ×%s" % ("+ " if i else "", glossary.printed(name), weight), num(tokens * weight),
-                     "= %s × %s" % (num(tokens), weight)))
+    tokens = [sum(f.metrics.get(name, 0) for f in calls) for name, _ in schema.SPEND_TERMS]
+    summed = sum(t * w for t, (_, w) in zip(tokens, schema.SPEND_TERMS))
+    rows = [("%s%s ×%s" % ("+ " if i else "", glossary.printed(name), weight), num(figure),
+             "= %s × %s" % (num(t), weight)) for i, ((name, weight), t, figure) in enumerate(zip(
+                 schema.SPEND_TERMS, tokens, rounded([t * w for t, (_, w) in zip(tokens, schema.SPEND_TERMS)])))]
     ok = num(summed) == num(sel.total)
     rows.append(("= %s" % glossary.printed(schema.SPEND), num(summed), "%s the headline's" % tables.OK_MARK if ok
                  else "%s not the headline's %s" % (tables.BAD_MARK, num(sel.total))))
     return _worked(rows)
+
+
+def rounded(parts: Sequence[float]) -> List[int]:
+    """Each part rounded so they add up to their sum, rounded: the largest
+    remainders take the leftover units (each is still within 1 of its
+    figure). For terms no other line prints, as the price equation's."""
+    floors = [int(p // 1) for p in parts]
+    short = int(round(sum(parts))) - sum(floors)
+    order = sorted(range(len(parts)), key=lambda i: -(parts[i] - floors[i]))
+    return [f + (i in order[:short]) for i, f in enumerate(floors)]

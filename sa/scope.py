@@ -3,7 +3,7 @@ what was read, what the read set aside, and what the time filter and the
 pins kept in view."""
 from typing import Dict, Iterable, List, Optional
 
-from . import headline, query, schema, style, tables, windows
+from . import headline, paths, query, schema, style, tables, windows
 from .corpus import Corpus
 from .query import Selection
 from .schema import Fact
@@ -44,7 +44,7 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
     cut = [text for n, text in ((loaded.skipped_lines, count(loaded.skipped_lines, "line") + " skipped"),
                                 (loaded.duplicate_records, count(loaded.duplicate_records, "duplicate") + " counted once"),
                                 (callless, "%s with no call" % num(callless))) if n]
-    root = tables.tilde(loaded.root)  # a value: a directory named like a term is not the term
+    root = paths.tilde(loaded.root)  # a value: a directory named like a term is not the term
     tail = root + ("; " + ", ".join(cut) if cut else "")  # what the read skipped, said when there is any
     if len(head + tail) > tables.WIDTH:  # a long root on its own line, whole, so it opens as printed
         read = [head.rstrip()] + [style.tag(part, "", values=((2, 2 + len(root)),))

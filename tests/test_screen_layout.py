@@ -193,3 +193,19 @@ def test_a_call_row_recomputes_its_spend_and_every_spend_v_works_its_price(homes
     pinned = ok(homes["fixture"], SPEND, "%s=%s" % (schema.SUBAGENT_DIM, schema.residual_label(schema.SUBAGENT_DIM)),
                 "-v")
     assert "%s ×" % glossary.printed(schema.SPEND_TERMS[0][0]) in pinned and rows  # vacuity guard
+
+
+def test_every_printed_sum_adds_up_as_printed_where_a_part_takes_the_rounding(homes):
+    """Round 2, principle 3 (a ✓ only over arithmetic that reconciles): a sum
+    with a part that is no figure of its own (a fold, spend's ``rows``, the
+    price terms) adds up exactly as printed; every other sum, whose parts
+    each print as their own pin does, misses its whole by rounding alone."""
+    kinds = set()
+    for corpus, args in SCREENS:
+        home, words = at(homes, corpus, args)
+        for what, parts, whole, exact in fx.sums(ok(home, *words)):
+            assert parts, (args, what)
+            drift = abs(sum(parts) - whole)
+            assert drift == 0 if exact else drift <= (len(parts) + 1) / 2, (args, what, parts, whole)
+            kinds.add((exact, what.split()[0]))
+    assert {(True, "by"), (True, "="), (True, tables.OK_MARK), (True, "-v"), (False, "by")} <= kinds, kinds  # vacuity

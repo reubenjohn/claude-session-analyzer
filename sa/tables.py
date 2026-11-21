@@ -10,56 +10,24 @@ they all add up to. Every label prints whole: it pins its row as printed.
 
 A line is a ``str``; one that styles is a ``style.Line`` naming its role,
 which ``style`` paints only when the CLI asks for it, so every test
-compares plain text."""
+compares plain text. Home printed as ``~`` is ``paths``'."""
 import re
 import shlex
-from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import glossary, query, schema, style
+from .paths import HOME_NOTE, home
 
 WIDTH = 100  # every line's budget (UX_PRINCIPLES)
 BASE_LABEL = "= 100%"  # the row every share is of
 TOTAL_LABEL = "= average call"  # the row a whole-window cause table closes with: its rows add up to it
 OK_MARK, BAD_MARK = "✓", "✗"
-HOME_NOTE = "~: your home; a project is its directory, every character but a letter or digit as -"
 BASE_NOTE = "shares' base: the rows above"  # beside a base: the rows under it are in no share
 
 
 def title(dim: str) -> str:
     """A table's header: ``by tool``, as the command that prints it whole."""
     return "by " + dim
-
-def tilde(path: Path) -> str:
-    """A path under home as ``~/...``: output never prints the home directory."""
-    home, text = str(Path.home()), str(path)
-    return "~" + text[len(home):] if text == home or text.startswith(home + "/") else text
-
-
-def _encoded_home() -> str:
-    """Home as Claude Code encodes it in a project directory name: every
-    character but a letter or digit as ``-``."""
-    return re.sub(r"[^A-Za-z0-9]", "-", str(Path.home()))
-
-
-def home(value: str) -> str:
-    """A project name or root-relative locator that starts with the encoded
-    home directory, that prefix printed as ``~``; ``unhome`` reverses it, so
-    a printed label still works as a pin."""
-    prefix = _encoded_home()
-    return "~" + value[len(prefix):] if value == prefix or value.startswith(prefix + "-") else value
-
-
-def unhome(value: str) -> str:
-    return _encoded_home() + value[1:] if value == "~" or value.startswith("~-") else value
-
-
-def home_text(text: str) -> str:
-    """Free text (a refusal naming present values) with the encoded home
-    prefix and the home path printed as ``~``."""
-    text = re.sub(re.escape(_encoded_home()) + r"(?![A-Za-z0-9])", "~", text)
-    return re.sub(re.escape(str(Path.home())) + r"(?![A-Za-z0-9])", "~", text)
-
 
 AVG_CALL = glossary.printed(glossary.AVG_CALL)  # a count column that is a mean: never summed
 
@@ -71,6 +39,13 @@ def count(n: int, singular: str, plural: Optional[str] = None) -> str:
 
 def num(value: float) -> str:
     return format(int(round(value)), ",d")
+
+
+def rest(whole: float, parts: Sequence[float]) -> float:
+    """A fold's figure as printed: the whole as printed less each other part
+    as printed, so the printed parts add up to the printed whole (each row
+    keeps its own rounding: it is the figure its pin prints)."""
+    return int(round(whole)) - sum(int(round(p)) for p in parts)
 
 
 def pct(share: Optional[float]) -> str:
@@ -110,14 +85,16 @@ def _label(row: query.Row, dim: str, names: Optional[Dict[str, str]] = None) -> 
 Counts = Sequence[Tuple[str, Optional[Dict[str, int]]]]  # a count column: its name, a count per value
 
 
-def parts_text(parts: Sequence[Tuple[str, float]], lead: str = "") -> str:
+def parts_text(parts: Sequence[Tuple[str, float]], lead: str = "", whole: Optional[float] = None) -> str:
     """``= a 1 + b 2 + 3 more 4``: a composite's two largest parts by name,
     always (D-TWO-PARTS), the rest folded as a table folds its rows, never
-    one alone (``FOLDED`` finds the fold: its row's pin lists them);
-    ``lead`` says what every part shares."""
-    named, rest = (parts, []) if len(parts) <= 3 else (parts[:2], parts[2:])
+    one alone (``FOLDED`` finds the fold: its row's pin lists them), its
+    figure the ``rest`` of ``whole`` when given; ``lead`` says what every
+    part shares."""
+    named, folded = (parts, []) if len(parts) <= 3 else (parts[:2], parts[2:])
+    more = sum(m for _, m in folded) if whole is None else rest(whole, [m for _, m in named])
     return "= " + lead + " + ".join(["%s %s" % (what, num(mass)) for what, mass in named]
-                             + (["%d more %s" % (len(rest), num(sum(m for _, m in rest)))] if rest else []))
+                             + (["%d more %s" % (len(folded), num(more))] if folded else []))
 
 
 FOLDED = re.compile(r" \d+ more [-\d,]+$")  # a catch-all's parts that fold: its pin lists them
@@ -203,8 +180,10 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
     cells = [[name] + [cell(name, per, i, r) for i, r in enumerate(shown)]
              + ["-" if name == AVG_CALL else num(sum(per.values()) if per else every)]
              for name, per in columns]
-    cells.insert(0, [glossary.printed(metric)] + [num(r.mass) for r in shown]
-                 + [num(sum(r.mass for r in grouped.rows))])
+    masses = [num(r.mass) for r in shown]
+    if hidden and regular:  # the fold: what the base leaves past the other rows in it, as printed
+        masses[values] = num(rest(grouped.base, [r.mass for r in shown[:values]] + [r.mass for r in within]))
+    cells.insert(0, [glossary.printed(metric)] + masses + [num(sum(r.mass for r in grouped.rows))])
     widths = [max(map(len, column)) for column in cells]
     room = WIDTH - sum(w + 2 for w in widths) - 8  # what a label may take beside its figures and share
     width = max([len(label) for label in labels + [heading, TOTAL_LABEL * (total is not None)]
@@ -230,13 +209,13 @@ def table(grouped: query.Table, metric: str, limit: Optional[int], total: Option
         text = line(label, i + 1, "%6s" % (pct(share) if r.kind != BASE_LABEL else ""))
         note, below = "", []
         if r.kind == query.RESIDUAL:  # its parts under it, one layout for every catch-all
-            below = under(parts_text(parts), False) if parts else []  # one part too: it says what the row is
+            below = under(parts_text(parts, whole=r.mass), False) if parts else []  # one part too: what it is
             if pin and FOLDED.search(parts_text(parts)):
                 below += under(EVERY_PART + pin, True)
         elif i == values and hidden:
             note = more
         elif r.kind == BASE_LABEL:
-            note = parts_text(base_parts, "with a %s: " % grouped.dim) if base_parts else BASE_NOTE
+            note = parts_text(base_parts, "with a %s: " % grouped.dim, grouped.base) if base_parts else BASE_NOTE
         elif glosses and r.value in glosses and (r.kind == query.SIGNED or len(text) + 2 + len(
                 glosses[r.value]) <= WIDTH):
             note = glosses[r.value]

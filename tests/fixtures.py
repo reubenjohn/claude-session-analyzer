@@ -12,7 +12,7 @@ from pathlib import Path
 
 from sa import corpus as corpus_module, glossary, schema, walk
 from screen import (AVERAGE, also, average, checks, closing, headline, hint, joined, key, listed, pointer_v,  # noqa: F401
-                    sections, verbose, worked)
+                    sections, sums, verbose, worked)
 
 SESSION = "sess-0001"
 FORK_PARENT = "sess-0000"

@@ -124,3 +124,64 @@ def listed(out):
 def hint(out):
     """The ``→ next:`` line, its command rejoined; None when there is none."""
     return next((l for l in joined(out).splitlines() if l.startswith("→ next: ")), None)
+
+
+FIGURE = r"-?\d[\d,]*"
+TERM = re.compile(r"(?:^|\+ )[^+]*? (%s)(?= \+ |$)" % FIGURE)  # ``name N`` in ``= a N + b M + 2 more K``
+
+
+def _n(text):
+    return int(text.replace(",", ""))
+
+
+def _terms(text):
+    """A printed sum's terms, ``= a 1 + b 2`` or ``= lead: a 1 + b 2``."""
+    return [_n(m.group(1)) for m in TERM.finditer(text.split(": ", 1)[-1] if ": " in text else text[2:])]
+
+
+def sums(out):
+    """Every printed sum on a screen, as (what, its parts, its whole, exact),
+    each from the figures as printed: a table's rows (its ``+N more``,
+    ``main``) to its ``= 100%`` row, that row and the rows under it to its
+    ``= average call``; a row's parts (``    = a N + b M``, or beside its
+    figures) to it; the headline's starting context to its sum; spend's ✓
+    line and its ``-v`` price equation to their ``= spend``. ``exact``: the
+    sum has a part that takes up the rounding (a fold, spend's ``rows``, the
+    price terms), so its parts add up to the whole as printed."""
+    found = []
+    for section in sections(out):
+        rows, table = [], section[0].startswith("by ") and "  " in section[0] and "files in" not in section[0]
+        for i, line in enumerate(section):
+            body = line.strip()
+            m = re.match(r"^(\S.*?)\s{2,}(%s)(\s|$)" % FIGURE, line) if table and i else None
+            if table and i and not m and re.match(r"^ {2,}(%s)\s" % FIGURE, line) and section[i - 1][:1] != " ":
+                m = re.match(r"^(\s*)(%s)(\s|$)" % FIGURE, line)  # a long label's figures, on the line under it
+            if m:
+                rows.append((section[i - 1] if not m.group(1).strip() else m.group(1), _n(m.group(2))))
+                beside = re.search(r"  (= [^✓]*\d)$", line)
+                if beside and not line.startswith("= average call"):
+                    found.append((line, _terms(beside.group(1)), rows[-1][1], " more " in beside.group(1)))
+            elif table and body.startswith("= ") and rows:
+                found.append((body, _terms(body), rows[-1][1], " more " in body))
+            starting = re.match(r"^  starting context\*?\s+(%s)\s.*?(= .*)?$" % FIGURE, line)
+            if starting:
+                more = section[i + 1].strip() if not starting.group(2) and i + 1 < len(section) else ""
+                text = starting.group(2) or (more if more.startswith("= ") else "")
+                if text:
+                    found.append((line, _terms(text), _n(starting.group(1)), " more " in text))
+            spent = re.match(r"^✓ numbers add up: (.*) = spend (%s)$" % FIGURE, line)
+            if spent and "+" in spent.group(1):
+                found.append((line, _terms("= " + spent.group(1)), _n(spent.group(2)), True))
+        labels = [label for label, _ in rows]
+        if "= 100%" in labels:
+            base = labels.index("= 100%")
+            folded = any(re.match(r"^\+[\d,]+ more$", label) for label in labels[:base])
+            found.append((section[0], [m for _, m in rows[:base]], rows[base][1], folded))
+            if "= average call" in labels:
+                total = labels.index("= average call")
+                found.append((section[0] + " (closing)", [m for _, m in rows[base:total]], rows[total][1], False))
+    priced = re.findall(r"^  (?:\+ )?[\w ]+ ×[\d.]+ +(%s)  = " % FIGURE, out, re.M)
+    spend = re.search(r"^  = spend +(%s)  " % FIGURE, out, re.M)
+    if priced and spend:
+        found.append(("-v price", [_n(p) for p in priced], _n(spend.group(1)), True))
+    return found

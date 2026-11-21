@@ -34,7 +34,7 @@ import sys
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from . import corpus, glossary, grammar, query, render, schema, style, tables, walk
+from . import corpus, glossary, grammar, paths, query, render, schema, style, tables, walk
 from .grammar import UsageError
 from .render import View
 from .schema import Fact
@@ -61,8 +61,8 @@ def refuse(view: Optional[str], error: Exception) -> int:
     """A refusal, exit 2: its line and its hint, home as ``~``, each within
     the line budget (``fit``)."""
     head = "%s%s: error: " % (PROG, " " + view if view else "")
-    hint = tables.home_text(getattr(error, "hint", "") or "")
-    print("\n".join(fit(tables.home_text(head + str(error)), hint)), file=sys.stderr)
+    hint = paths.home_text(getattr(error, "hint", "") or "")
+    print("\n".join(fit(paths.home_text(head + str(error)), hint)), file=sys.stderr)
     return 2
 
 
@@ -127,7 +127,7 @@ def resolve(dim: str, text: str, view: str, present: List[str],
         raise UsageError(schema.unknown_value(dim, text), "declared: %s; every %s in view: %s" % (
             ", ".join(declared), dim, grammar.run(view, grammar.BY, dim)))
     printed = {tables.value(dim, v, names): v for v in present}
-    value = tables.unhome(text)
+    value = paths.unhome(text)
     if dim in tables.NAMED:
         value = {label: i for i, label in (names or {}).items() if i in present}.get(text, value)
     if dim == schema.SESSION_DIM and value not in present:  # a session by any unique prefix
@@ -206,7 +206,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     view = VIEWS[args.view]
     if sys.stderr.isatty():
         n = sum(1 for _ in corpus.find_files(root, args.since))
-        print("reading %d files under %s ..." % (n, tables.tilde(root)), end="\r", file=sys.stderr, flush=True)
+        print("reading %d files under %s ..." % (n, paths.tilde(root)), end="\r", file=sys.stderr, flush=True)
     loaded = corpus.load(root, args.since)
     if sys.stderr.isatty():
         print("\033[K", end="", file=sys.stderr, flush=True)
@@ -225,7 +225,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             dims = schema.KIND_DIMENSIONS[grammar.carrier(args.view)]
             raise refuse_bare(args.bare[0], args.view, {
                 d: [tables.value(d, v, names) for v in query.values(forest, d, view.metric)] for d in dims})
-        root_text = None if args.root is None or root == corpus.default_root() else tables.tilde(root)
+        root_text = None if args.root is None or root == corpus.default_root() else paths.tilde(root)
         inv = grammar.Invocation(args.view, tuple(printed), args.since_text, root_text)
         sel = query.selection(forest, where, view.metric, view.reconciles)
         lines = render.report(view, sel, loaded, args.by, inv, args.verbose, forest=forest, names=names)

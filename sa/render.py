@@ -4,7 +4,7 @@ checks. The tables are grouped here from the selection's facts; its total
 and reconciliation come with it, so nothing here decides the exit status."""
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
-from . import checks, glossary, grammar, headline, leaves, notes, query, schema, scope, style, tables
+from . import checks, glossary, grammar, headline, leaves, notes, paths, query, schema, scope, style, tables
 from .corpus import Corpus
 from .query import Selection
 from .schema import Fact
@@ -45,7 +45,7 @@ def report(view: View, sel: Selection, loaded: Corpus, by: Optional[str], inv: g
         pinned = [i for d, v in sel.where for i in (d,) + (grammar.IMPLIES.get(d, ()) if v is not None else ())]
         body = leaves.leaves(sel.facts, view.metric, sel.calls, sel.total, pinned, names,
                              LIMIT, lambda w: inv.command(by=schema.WINDOW_DIM) if w is None else inv.command(
-                                 by=facts_by, add=[(schema.WINDOW_DIM, w)]), tables.tilde(loaded.root)) + [""]
+                                 by=facts_by, add=[(schema.WINDOW_DIM, w)]), paths.tilde(loaded.root)) + [""]
     else:
         dims = by.split(",") if by else headline.open_dims(sel, view.tables, spec.carrier)
         above, repeats, printed = None, [], []

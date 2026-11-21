@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import fixtures as fx
-from sa import checks, cli, corpus, glossary, grammar, headline, notes, render, schema, tables
+from sa import checks, cli, corpus, glossary, grammar, headline, notes, paths, render, schema, tables
 
 CONTEXT = cli.VIEWS["context"]
 
@@ -48,8 +48,8 @@ def test_home_prints_as_a_tilde(tmp_path, monkeypatch, capsys):
     assert " under ~/%s;" % root.relative_to(tmp_path).as_posix() in out.splitlines()[0]
     assert str(tmp_path) not in out  # the next command's --root too
     assert " --root ~/%s" % root.relative_to(tmp_path).as_posix() in out
-    assert tables.tilde(tmp_path.parent) == str(tmp_path.parent)  # vacuity guard: only under home
-    assert tables.tilde(tmp_path) == "~"
+    assert paths.tilde(tmp_path.parent) == str(tmp_path.parent)  # vacuity guard: only under home
+    assert paths.tilde(tmp_path) == "~"
 
 
 def test_sections_read_scope_answer_tables_also_footer_checks(tmp_path):
@@ -185,13 +185,13 @@ def test_an_encoded_home_prints_as_a_tilde_and_selects_as_printed(tmp_path, monk
     """A project directory and locator start with home as Claude Code
     encodes it; both print it as ``~``, and a pin takes the label."""
     monkeypatch.setenv("HOME", str(tmp_path))
-    encoded = tables._encoded_home() + "-work"
+    encoded = paths._encoded_home() + "-work"
     root = fx.corpus(tmp_path, {encoded + "/sess-0001.jsonl": fx.window_records()})
     assert cli.main(["context", "--root", str(root), "by", schema.PROJECT_DIM]) == 0
     out = capsys.readouterr().out
     assert encoded in "".join(p.name for p in root.iterdir())  # vacuity guard: the name is encoded
     assert encoded not in out and re.search(r"^~-work\s", out, re.M)
-    assert out.count(tables.HOME_NOTE) == 1  # J6: the ~ read once, where it prints
+    assert out.count(paths.HOME_NOTE) == 1  # J6: the ~ read once, where it prints
     assert cli.main(["context", "--root", str(root), "by", grammar.FACTS["context"]]) == 0
     out = capsys.readouterr().out  # a file prints as on disk, under the directory named once: it opens
     (listed,) = fx.listed(out)  # the directory as deep as its line holds, the rest on the path: it opens
