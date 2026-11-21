@@ -57,7 +57,7 @@ def population(view, sel: Selection, loaded: Corpus, since_default: bool = False
     if cut:  # what the read skipped, said when there is any: after the root where it fits, else under it
         said = ", ".join(cut)
         read[-1:] = [style.retag(read[-1], read[-1] + "; " + said)] if len(read[-1] + "; " + said) <= tables.WIDTH \
-            else [read[-1], "  " + said]
+            else [read[-1]] + ["  " + part for part in style.clauses(said, tables.WIDTH - 2, "  ")]
     orphaned = ["%s whose %s: %s" % (count(n, schema.FORK), why[n > 1], ORPHAN[n > 1])
                 for n, why in zip(query.orphan_forks(sel.window_facts, forest), ORPHANED) if n]
     if sel.drill:  # every pin named, and what they keep: the changes, in the windows that hold them

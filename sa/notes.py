@@ -10,7 +10,6 @@ A composite row's parts, always beside it, are this module's too
 (``parts``, ``base_parts``). ``glossary.GLOSSARY`` is the one source of
 every definition."""
 import re
-import textwrap
 from typing import Dict, List, Sequence, Tuple
 
 from . import glossary, headline, heads, leaves, levers, query, schema, style, tables
@@ -54,8 +53,7 @@ def footnote(lines: List[str]) -> Tuple[List[str], List[str]]:
 
 
 def _wrapped(text: str, first: str = "  ") -> List[str]:
-    return textwrap.wrap(text, WIDTH, initial_indent=first, subsequent_indent=INDENT,
-                         break_on_hyphens=False)
+    return style.wrap(text, WIDTH, first, INDENT)
 
 
 def define(term: str, window: str = "") -> List[str]:

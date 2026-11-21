@@ -166,3 +166,14 @@ def test_a_term_is_underlined_whole_where_it_is_marked_and_where_it_is_explained
     assert len(terms) >= 2 and len(said) > len(terms), said  # vacuity guard: figures and terms explained
     for label in said:
         assert (style.sgr(label, style.UNDERLINE) in out) == (label in terms), label
+
+
+def test_prose_never_wraps_between_a_number_and_its_noun():
+    """Round 6: one wrap rule for the headline, -v's notes and the read
+    line (vacuity guard: textwrap alone breaks this one there)."""
+    import textwrap
+    text = "aaaaaaaaaaaaa 4,694 calls held, then 12 windows"
+    assert textwrap.wrap(text, 20)[0].endswith("4,694")
+    for lines in (style.wrap(text, 20, "", "  "), style.clauses(text, 20, "  ")):
+        assert " ".join(l.strip() for l in lines) == text and all(len(l) <= 20 for l in lines), lines
+        assert not any(re.search(r"\d$", a) and re.match(r"\s*[^\W\d]", b) for a, b in zip(lines, lines[1:])), lines

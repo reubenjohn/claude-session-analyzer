@@ -108,7 +108,7 @@ def test_a_headline_wraps_after_a_clause_never_between_a_number_and_its_noun():
     population = "over 22,369 calls in 1,551 windows"
     text = "%s: 1,335,995,155 price-weighted input tokens, output not counted, %s" % (
         glossary.printed(schema.SPEND), population)
-    lines = headline.clauses(text, tables.WIDTH - len(glossary.MARKER))
+    lines = style.clauses(text, tables.WIDTH - len(glossary.MARKER))
     assert len(lines) > 1 and len(text) > tables.WIDTH  # vacuity guard: it wraps
     assert all(line.endswith(",") for line in lines[:-1]) and lines[-1].strip() == population, lines
     assert all(len(line) < tables.WIDTH for line in lines)

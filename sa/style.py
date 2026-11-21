@@ -21,10 +21,15 @@ reader (bold from ``HOT``, the row dimmed under ``COLD``). Red, yellow and
 green mean a share and nothing else: the checks are bold on failure only,
 their ``✓``/``✗`` saying the rest. Each of the top two tools gets one
 hue outside the heatmap's and the cyan of a command the key names, kept wherever its name prints: a table label,
-the ``Bash`` of ``Bash:sed``, the headline's walk."""
+the ``Bash`` of ``Bash:sed``, the headline's walk.
+
+Prose wraps here too, one rule for every line: never between a number
+and the word after it (``wrap``), and, for a line of clauses, after a
+clause's comma first (``clauses``)."""
 import math
 import os
 import re
+import textwrap
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .glossary import GLOSSARY, MARKER, PROG, printed
@@ -193,3 +198,27 @@ class Painter:
         elif role in ROLES:
             text = sgr(text, ROLES[role])
         return text
+
+
+GLUE = "\0"  # holds a number to its noun while textwrap breaks between words
+
+
+def wrap(text: str, width: int, first: str = "", rest: str = "    ") -> List[str]:
+    """``text`` within ``width``, broken between words, never between a
+    number and the word after it (``4,694 calls`` stays whole)."""
+    glued = re.sub(r"(?<=\d) (?=[^\W\d])", GLUE, text)
+    return [line.replace(GLUE, " ") for line in textwrap.wrap(
+        glued, width, initial_indent=first, subsequent_indent=rest, break_on_hyphens=False)]
+
+
+def clauses(text: str, width: int, indent: str = "    ") -> List[str]:
+    """``text`` within ``width``, broken after a clause's comma where it
+    can be (``over 22,368 calls in 551 windows`` stays whole); a clause
+    wider than a line alone is ``wrap``ped."""
+    lines: List[str] = []
+    for clause in re.split(r"(?<=,) ", text):
+        if lines and len(lines[-1]) + 1 + len(clause) <= width:
+            lines[-1] += " " + clause
+        else:
+            lines += wrap(clause, width, indent if lines else "", indent)
+    return lines
