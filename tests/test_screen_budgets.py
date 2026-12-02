@@ -145,13 +145,12 @@ SCREENS = [(corpus, args) for corpus in ("fixture", "wide", "realistic", "huge",
 
 @pytest.mark.parametrize("corpus,view", [(c, v) for c in ("fixture", "realistic", "huge", "triggers") for v in grammar.VIEWS])
 def test_the_default_screen_stays_within_its_budget(homes, corpus, view):
-    """On the fixture and on a corpus shaped like a real week: the gate
-    measures what users see, not only a thin fixture."""
+    """Real-week shapes, not a thin fixture; triggers' fork prints inherited."""
     out = ok(homes[corpus], view)
     assert out.startswith("read: ") and render.NEXT in out  # vacuity guard: a full screen
     assert len(out.splitlines()) <= test_docs.cap_lines(out), (len(out.splitlines()), out)
     assert len(out) <= test_docs.CAP_CHARS, (len(out), out)
-    assert (test_docs.INHERITED_ROW in out) == ((corpus, view) == ("triggers", CONTEXT)), out  # guard: exercised
+    assert (test_docs.INHERITED_ROW in out) == ((corpus, view) == ("triggers", CONTEXT)), out
 
 
 def test_help_fits_and_no_arguments_print_it_with_a_runnable_first_command(homes):
