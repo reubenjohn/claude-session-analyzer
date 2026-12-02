@@ -16,8 +16,9 @@ Names = Optional[Dict[str, str]]  # a subagent id -> its printed label (``cli.su
 def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
              trigger: Optional[Tuple[str, str, str]] = None) -> List[str]:
     """The total and the windows it is over, then one aligned block over it
-    (D-HEADLINE-TWO-LINES), each line what, tokens, share, where from: the
-    starting context as the sum of what started each window, then the
+    (D-HEADLINE-TWO-LINES), each line what, tokens, share, where from: each
+    starting cause its own row, as in the cause table (D-INHERITED-ROW), the
+    sum of what started each window, then the
     growth and its largest part down the view's levers, whatever ``by DIM``
     shows: a category (``cause``) or a population row is never the answer.
     With no starting context, the block is the largest value of the first
@@ -25,7 +26,7 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
     screen. Shares are of the total before shrink (per call, the average
     before shrink): the signed rows stay out of them, as out of every table's.
     A pinned window that inherited shows each copy's breakdown in its
-    parent (``copied``). Under them the shrink (``shrunk``), signed, in no
+    parent (``copied``), under its row. Under them the shrink (``shrunk``), signed, in no
     share, so the lines add up to the total as printed; beside it, its
     ``trigger`` (``checks.shrinking``), which the checks then leave out."""
     spec = schema.metric(view.metric)
@@ -38,14 +39,17 @@ def headline(view, sel: Selection, forest: List[Fact] = (), names: Names = None,
     dims = levers.open_dims(sel, view.levers, spec.carrier)
     starting = [f for f in carried if f.dims.get(schema.CAUSE_DIM) in STARTING] if view.starts else []
     mass = query.total(starting, view.metric, sel.calls)
-    rows, extra = [], []  # the block's (what, tokens, share, where from), and the lines under its first
+    rows, extra = [], []  # the block's (what, tokens, share, where from), and the lines under inherited
     top, path = levers.path(sel.facts, dims, view.metric, names, sel.calls)
-    if starting and added:
-        rows.append((glossary.printed(schema.STARTING_CONTEXT), mass, mass / added,
-                     _sum(view, starting, sel.calls)))
-        extra = copied(sel, forest)
+    if starting and added:  # each starting cause its own row, as in the cause table: one label, one figure
+        for cause in STARTING:
+            part = [f for f in starting if f.dims.get(schema.CAUSE_DIM) == cause]
+            share = query.total(part, view.metric, sel.calls)
+            if part and num(share) != "0":
+                rows.append((glossary.printed(cause), share, share / added, _sum(view, part, sel.calls)))
+                extra = copied(sel, forest) if cause == schema.INHERITED else extra
         if added - mass:  # as printed: the block's figures add up to the total's
-            grown = tables.rest(sel.total, [mass, shrunk(view, sel)])
+            grown = tables.rest(sel.total, [m for _, m, _, _ in rows] + [shrunk(view, sel)])
             rows.append((glossary.GROWTH, grown, (added - mass) / added, levers.LARGEST + "%s %s" % (
                 _name(top, dims, names), num(top.mass)) + path if top else ""))
         if shrunk(view, sel):
@@ -139,7 +143,7 @@ def _block(rows: List[Tuple[str, float, Optional[float], str]], extra: List[str]
     width = max(len(what) for what, _, _, _ in rows) + len(glossary.MARKER) * any(t and t.marked for t in terms)
     figures = max(len(num(mass)) for _, mass, _, _ in rows)
     lines = []
-    for i, (what, mass, share, source) in enumerate(rows):
+    for what, mass, share, source in rows:
         text = "  %-*s  %*s" % (width, what, figures, num(mass)) + ("  %5s" % (
             share if share == SIGNED else pct(share)) if share is not None else "")
         free = not source.startswith((SUM, "!"))
@@ -151,7 +155,7 @@ def _block(rows: List[Tuple[str, float, Optional[float], str]], extra: List[str]
             start = len(text) + 2
             text += "  " + source if source else ""
             lines.append(style.tag(text.rstrip(), "", values=((start, len(text)),) if free else ()))
-        if i == 0:
+        if what == glossary.printed(schema.INHERITED):  # a pinned fork's copies, under the row they make up
             lines += ["  " + line for line in extra]
     return lines
 
@@ -160,22 +164,15 @@ SUM = "parts of avg: "  # a starting context line's sum: parts of the average, a
 
 
 def _sum(view, starting: List[Fact], calls: Optional[int] = None) -> str:
-    """The starting context as a sum that adds up to it: each start that
-    began, largest first, ``N more`` past ``TERMS``, and
-    ``inherited`` on its own, as in the cause table; nothing when there is
-    one term."""
-    inherited_mass = query.total([f for f in starting if f.dims.get(schema.CAUSE_DIM) == schema.INHERITED],
-                                 view.metric, calls)
-    own = [f for f in starting if f.dims.get(schema.CAUSE_DIM) != schema.INHERITED]
-    terms = [(r.value, r.mass) for r in query.group(own, view.starts, view.metric, calls).rows
-             if r.kind == query.REGULAR]  # a start as its started_by value: it pins as printed
+    """A starting cause as a sum that adds up to it: each start that
+    began, largest first, ``N more`` past ``TERMS`` and always last, never
+    before a named part; nothing when there is one term."""
+    terms = sorted(((r.value, r.mass) for r in query.group(starting, view.starts, view.metric, calls).rows
+                    if r.kind == query.REGULAR), key=lambda t: -t[1])  # a start as its started_by value: it pins as printed
     if len(terms) > TERMS:  # the fold as printed: the sum's whole less its other terms
         more = len(terms) - TERMS + 1
         terms = terms[:TERMS - 1]
-        terms.append(("%d more" % more, tables.rest(query.total(starting, view.metric, calls),
-                                                    [m for _, m in terms] + [inherited_mass] * bool(inherited_mass))))
-    if inherited_mass:
-        terms.append((schema.INHERITED, inherited_mass))
+        terms.append(("%d more" % more, tables.rest(query.total(starting, view.metric, calls), [m for _, m in terms])))
     if len(terms) < 2:
         return ""
     return SUM + " + ".join("%s %s" % (what, num(mass)) for what, mass in terms)

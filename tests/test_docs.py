@@ -33,6 +33,12 @@ SCRIPT = REPO / "scripts" / "resync_examples.py"
 # D-OUTPUT-CAP: the default `context --since 7d` output at ux-pass HEAD (decc4fe),
 # on this corpus with the root printed as `~`. No headroom.
 CAP_LINES, CAP_CHARS = 46, 3228
+INHERITED_ROW = "\n  %s " % schema.INHERITED  # D-INHERITED-ROW: a fork in view, on trigger, pays its own line
+
+
+def cap_lines(out):
+    """The line budget of a default screen: one more where the headline's ``inherited`` row prints."""
+    return CAP_LINES + (INHERITED_ROW in out)
 
 
 def test_every_doc_carries_an_example_marker():

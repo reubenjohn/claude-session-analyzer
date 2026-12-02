@@ -149,8 +149,9 @@ def test_the_default_screen_stays_within_its_budget(homes, corpus, view):
     measures what users see, not only a thin fixture."""
     out = ok(homes[corpus], view)
     assert out.startswith("read: ") and render.NEXT in out  # vacuity guard: a full screen
-    assert len(out.splitlines()) <= test_docs.CAP_LINES, (len(out.splitlines()), out)
+    assert len(out.splitlines()) <= test_docs.cap_lines(out), (len(out.splitlines()), out)
     assert len(out) <= test_docs.CAP_CHARS, (len(out), out)
+    assert (test_docs.INHERITED_ROW in out) == ((corpus, view) == ("triggers", CONTEXT)), out  # guard: exercised
 
 
 def test_help_fits_and_no_arguments_print_it_with_a_runnable_first_command(homes):

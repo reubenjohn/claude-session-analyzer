@@ -96,10 +96,12 @@ def test_the_headline_lines_add_up_to_its_figure_as_printed(tmp_path, corpus):
     head = next(l for l in out.splitlines() if l.startswith(lead))
     total = int(head[len(lead):].split()[0].replace(",", ""))
     labels = [glossary.marked(schema.STARTING_CONTEXT), glossary.GROWTH, glossary.marked(schema.SHRINK)]
-    rows = [next(l[2 + len(label):].split() for l in out.splitlines() if l.startswith("  %s " % label))
+    labels.append(glossary.printed(schema.INHERITED))  # a fork's copy, its own row where one is in view
+    rows = [next((l[2 + len(label):].split() for l in fx.sections(out)[1] if l.startswith("  %s " % label)), None)
             for label in labels]
-    figures = [int(r[0].replace(",", "")) for r in rows]
+    figures = [int(r[0].replace(",", "")) for r in rows if r]
     assert figures[2] < 0 and rows[2][1] == "-", out  # vacuity guard: a shrink prints, in no share
+    assert (rows[3] is not None) == (corpus == "every"), out  # vacuity guard: one corpus has a fork
     assert sum(figures) == total, out
     assert out.count("cause=%s" % schema.SHRINK) <= 1, out
 

@@ -124,7 +124,9 @@ def test_the_cli_counts_inherited_once_per_fork_call_as_its_own_row(tmp_path):
     code, out, err = fx.run_cli("context", "--root", str(root), "=".join(_pin(fx.W_FORK)))
     assert code == 0, err  # one window: every call of it held the copy, so per call it is the copy
     assert re.search(r"^%s\s+1,500\s" % schema.INHERITED, out, re.M)
-    assert fx.headline(out).split("; ")[1].endswith(" + %s 1,500" % schema.INHERITED)  # its own term
+    block = fx.headline(out).split("; ")
+    assert not any(schema.INHERITED in part for part in block[:2])  # never inside starting_context
+    assert any(part.startswith("%s 1,500 " % schema.INHERITED) for part in block), block  # its own part
 
 
 
@@ -136,7 +138,7 @@ def test_a_pinned_fork_shows_its_copy_as_the_parent_breakdown_by_tool(tmp_path):
     facts = fx.load_facts(root)[1]
     for name, mass in fx.W_INHERITED.items():
         out = fx.run_cli("context", "--root", str(root), "=".join(_pin(name)))[1]
-        (line,) = [l for l in fx.sections(out)[1] if l.lstrip().startswith(schema.INHERITED + " ")]
+        (line,) = [l for l in fx.sections(out)[1] if l.lstrip().startswith(schema.INHERITED + " ") and " copied from " in l]
         assert line.startswith("    %s %s copied from %s=%s through " % (
             schema.INHERITED, format(mass, ",d"), schema.WINDOW_DIM, fx.window_value(fx.W_PARENT)))
         parts = [part.rsplit(" ", 1) for part in line.split(", by %s: " % schema.TOOL_DIM)[1].split(", ")]

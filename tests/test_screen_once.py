@@ -144,3 +144,22 @@ def test_what_shows_a_figure_is_named_as_a_whole_command(homes):
         said |= {line.lstrip().startswith("!") for line, under in zip(lines, lines[1:] + [""])
                  if headline.UNTRACED + ":" in line and glossary.PROG in line + under.lstrip()[:len(glossary.PROG)]}
     assert said == {True, False}, said
+
+
+def test_a_label_in_both_headline_and_a_table_carries_one_figure_on_a_screen(tmp_path):
+    """Owner ruling 2026-12-01 (D-INHERITED-ROW): ``starting_context``
+    means one number wherever it prints. Every declared value, as a
+    headline row or a part of its sum, prints the figure its table row does."""
+    code, out, err = fx.run_cli(CONTEXT, "--root", str(fx.every_corpus(tmp_path)))
+    assert code == 0, err
+    labels = {v for values in schema.VOCABULARY.values() for v in values}
+    pair = r"(?:^  |: | \+ )(%s)\*? +(-?[\d,]+)\b"
+    found = {}
+    for line in fx.sections(out)[1][1:]:
+        for label, figure in re.findall(pair % "|".join(map(re.escape, labels)), line):
+            found.setdefault(label, figure)
+    rows = {m.group(1): m.group(2) for section in fx.sections(out)[2:] for line in section
+            for m in [re.match(r"^(\S+?)\*? +(-?[\d,]+)  ", line)] if m and m.group(1) in labels}
+    shared = set(found) & set(rows)
+    assert {schema.STARTING_CONTEXT, schema.INHERITED} <= shared, (found, rows, out)  # vacuity guard: a fork
+    assert {k: found[k] for k in shared} == {k: rows[k] for k in shared}, out
