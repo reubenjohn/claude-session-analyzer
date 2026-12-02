@@ -26,3 +26,17 @@ implementer, owner to review).** The final round of the UX hardening loop.
   and the word after it, for the headline, `-v` and the read line.
 - `--color` states its default in `-h`; `1 character`, singular.
 No budget raised; the trigger-heavy default `context` still fits 46 lines.
+
+## Rulings — 2026-11-16, screens (iteration 4)
+
+**D-SPEND-ONE-ANSWER — the spend screen drops its average-context
+line.** DECIDED (orchestrator, by principle 2; owner to review). One
+answer a slide: `context` is one command away, and the spend `-v` note
+and `-h` already say so. Rejected: a bridge label on the line.
+
+**D-AMBIGUOUS-SAID-ONCE — the checks' ambiguous share prints only where
+no cause table on screen prints it.** DECIDED (implementer, by principle
+2, one share a figure; owner to review). On an unpinned screen the cause
+table's `ambiguous` row is that share with its base; a drill, `by DIM`
+or `by change` screen still prints the line; the `!` trigger is
+unchanged. Rejected: raising the budget; cutting table rows.

@@ -2,7 +2,8 @@
 
 Superseded rows: `DECISION_LOG_HISTORY.md` (`_HISTORY`), which also holds rows moved
 in force (D-MEAN-CONTEXT, D-PEAK-BAND, D-MISSING-PARENT, D-READ-CACHE, phases 2-3, UX
-rounds 1-2); later moves `_HISTORY_2`; UX round 6 on `DECISION_LOG_HISTORY_3.md`.
+rounds 1-2); later moves `_HISTORY_2`; UX round 6 and iteration 4 on
+`DECISION_LOG_HISTORY_3.md`.
 Open work: Filed. The sources folded here (two design proposals, a
 competition, the owner's feedback): `git show 41ca90c:references/DECISION_LOG.md`.
 
@@ -208,20 +209,6 @@ owner 2026-11-16: learnable, legible, trustworthy
 a principle fails. Per-screen budgets are hard, ratcheting gates.
 
 
-## Rulings — 2026-11-16, screens (iteration 4)
-
-**D-SPEND-ONE-ANSWER — the spend screen drops its average-context
-line.** DECIDED (orchestrator, by principle 2; owner to review). One
-answer a slide: `context` is one command away, and the spend `-v` note
-and `-h` already say so. Rejected: a bridge label on the line.
-
-**D-AMBIGUOUS-SAID-ONCE — the checks' ambiguous share prints only where
-no cause table on screen prints it.** DECIDED (implementer, by principle
-2, one share a figure; owner to review). On an unpinned screen the cause
-table's `ambiguous` row is that share with its base; a drill, `by DIM`
-or `by change` screen still prints the line; the `!` trigger is
-unchanged. Rejected: raising the budget; cutting table rows.
-
 ## Rulings — 2026-11-16, wrap-up: RULED by the owner 2026-11-16
 
 **D-TWO-PARTS.** A catch-all row names its two largest parts, then
@@ -322,6 +309,20 @@ underlines only a term the screen marks (amends round 4's every-entry
 underline); figures, catch-all rows and `peak` open plain: marking more
 would grow coined terms per screen. With one cause in view, the next
 step follows a catch-all outweighing the top row (`-h`'s path unchanged).
+
+## Rulings — 2026-12-01: RULED by the owner
+
+**D-INHERITED-ROW — one label, one figure.** The headline summed a fork's
+copy into `starting_context` (39,268) while the cause table printed
+`starting_context 38,619` and `inherited 649`. Now each starting cause is
+its own headline row, as in the cause table: `starting_context` (own
+starts, by `started_by`), then `inherited` (a pinned fork's `copied from`
+lines under it). A sum's parts run largest first; `N more` is always last,
+never before a named part. Budget exception (D-OUTPUT-CAP): 47 lines only
+where the `inherited` row prints (a fork in view: an on-trigger row, paid
+by its trigger), 46 otherwise; no shortening fit (`parts of avg:` stays,
+round 8 B). Pinned: `test_screen_once` (a label in headline and table
+prints one figure), `test_screen_budgets` (`test_docs.cap_lines`).
 
 ## Filed, not built (re-checked 2026-11-16)
 
